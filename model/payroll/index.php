@@ -4,7 +4,7 @@ require_once dirname(__DIR__, 2) . "/lib/cnn.php";
 
 class payrollCRUD extends myDatabase {
 	// Single memory variables based on payroll_tbl fieldnames
-	public $payroll_id, $payroll_code, $top_employee, $payroll_period, $agency_lgu, $payroll_fund;
+	public $payroll_id, $payroll_code, $top_employee, $payroll_period, $agency_lgu, $payroll_fund, $office, $address, $responsibility_center, $account_code;
 	public $office_head_name, $head_position, $head_sign_date_time;
 	public $accountant_name, $accountant_position, $accountant_sign_date_time;
 	public $treasurer_name, $treasurer_position, $treasurer_sign_date_time;
@@ -14,7 +14,7 @@ class payrollCRUD extends myDatabase {
 	public $total_pagibig, $total_sss, $total_ec, $total_net, $date_created;
 
 	// Memory list arrays based on payroll_tbl fieldnames
-	public $list_payroll_id = [], $list_payroll_code = [], $list_top_employee = [], $list_payroll_period = [], $list_agency_lgu = [], $list_payroll_fund = [];
+	public $list_payroll_id = [], $list_payroll_code = [], $list_top_employee = [], $list_payroll_period = [], $list_agency_lgu = [], $list_payroll_fund = [], $list_office = [], $list_address = [], $list_responsibility_center = [], $list_account_code = [];
 	public $list_office_head_name = [], $list_head_position = [], $list_head_sign_date_time = [];
 	public $list_accountant_name = [], $list_accountant_position = [], $list_accountant_sign_date_time = [];
 	public $list_treasurer_name = [], $list_treasurer_position = [], $list_treasurer_sign_date_time = [];
@@ -36,6 +36,7 @@ class payrollCRUD extends myDatabase {
 		$this->list_payroll_period = [];
 		$this->list_agency_lgu = [];
 		$this->list_payroll_fund = [];
+		$this->list_office = []; $this->list_address = []; $this->list_responsibility_center = []; $this->list_account_code = [];
 		$this->list_office_head_name = [];
 		$this->list_head_position = [];
 		$this->list_head_sign_date_time = [];
@@ -71,6 +72,10 @@ class payrollCRUD extends myDatabase {
 			$this->list_payroll_period[] = $row['payroll_period'];
 			$this->list_agency_lgu[] = $row['agency_lgu'];
 			$this->list_payroll_fund[] = $row['payroll_fund'];
+			$this->list_office[] = $row['office'] ?? '';
+			$this->list_address[] = $row['address'] ?? '';
+			$this->list_responsibility_center[] = $row['responsibility_center'] ?? '';
+			$this->list_account_code[] = $row['account_code'] ?? '';
 			$this->list_office_head_name[] = $row['office_head_name'];
 			$this->list_head_position[] = $row['head_position'];
 			$this->list_head_sign_date_time[] = $row['head_sign_date_time'];
@@ -133,6 +138,10 @@ class payrollCRUD extends myDatabase {
 			payroll_period = :payroll_period,
 			agency_lgu = :agency_lgu,
 			payroll_fund = :payroll_fund,
+			office = :office,
+			address = :address,
+			responsibility_center = :responsibility_center,
+			account_code = :account_code,
 			office_head_name = :office_head_name,
 			head_position = :head_position,
 			head_sign_date_time = :head_sign_date_time,
@@ -166,6 +175,10 @@ class payrollCRUD extends myDatabase {
 			':payroll_period'            => trim($data['payroll_period'] ?? $this->payroll_period ?? ''),
 			':agency_lgu'                => trim($data['agency_lgu'] ?? $this->agency_lgu ?? ''),
 			':payroll_fund'              => trim($data['payroll_fund'] ?? $this->payroll_fund ?? ''),
+			':office'                    => trim($data['office'] ?? $this->office ?? ''),
+			':address'                   => trim($data['address'] ?? $this->address ?? ''),
+			':responsibility_center'     => trim($data['responsibility_center'] ?? $this->responsibility_center ?? ''),
+			':account_code'              => trim($data['account_code'] ?? $this->account_code ?? ''),
 			':office_head_name'          => trim($data['office_head_name'] ?? $this->office_head_name ?? ''),
 			':head_position'             => trim($data['head_position'] ?? $this->head_position ?? ''),
 			':head_sign_date_time'       => trim($data['head_sign_date_time'] ?? $this->head_sign_date_time ?? ''),
@@ -351,6 +364,10 @@ class payrollCRUD extends myDatabase {
 				payroll_period = :payroll_period,
 				agency_lgu = :agency_lgu,
 				payroll_fund = :payroll_fund,
+				office = :office,
+				address = :address,
+				responsibility_center = :responsibility_center,
+				account_code = :account_code,
 				office_head_name = :office_head_name,
 				head_position = :head_position,
 				head_sign_date_time = :head_sign_date_time,
@@ -388,6 +405,10 @@ class payrollCRUD extends myDatabase {
 				':payroll_period'            => trim($data['payroll_period'] ?? $this->payroll_period ?? ''),
 				':agency_lgu'                => trim($data['agency_lgu'] ?? $this->agency_lgu ?? ''),
 				':payroll_fund'              => trim($data['payroll_fund'] ?? $this->payroll_fund ?? ''),
+				':office'                    => trim($data['office'] ?? $this->office ?? ''),
+				':address'                   => trim($data['address'] ?? $this->address ?? ''),
+				':responsibility_center'     => trim($data['responsibility_center'] ?? $this->responsibility_center ?? ''),
+				':account_code'              => trim($data['account_code'] ?? $this->account_code ?? ''),
 				':office_head_name'          => trim($data['office_head_name'] ?? $this->office_head_name ?? ''),
 				':head_position'             => trim($data['head_position'] ?? $this->head_position ?? ''),
 				':head_sign_date_time'       => trim($data['head_sign_date_time'] ?? $this->head_sign_date_time ?? ''),

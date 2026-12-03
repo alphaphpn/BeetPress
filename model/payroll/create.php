@@ -75,6 +75,10 @@ if (!preg_match('/^[1-9][0-9]*$/', (string) $data['total_month'])) {
 	exit;
 }
 $data['total_month'] = (int) $data['total_month'];
+$data['office'] = payroll_create_value('office');
+$data['address'] = payroll_create_value('address');
+$data['responsibility_center'] = payroll_create_value('responsibility_center');
+$data['account_code'] = payroll_create_value('account_code');
 
 try {
 	$payroll = new payrollCRUD();

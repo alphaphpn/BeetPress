@@ -15,6 +15,10 @@
 			'payroll_period'             => $payrollList->list_payroll_period[$i] ?? '',
 			'agency_lgu'                 => $payrollList->list_agency_lgu[$i] ?? '',
 			'payroll_fund'               => $payrollList->list_payroll_fund[$i] ?? '',
+			'office'                     => $payrollList->list_office[$i] ?? '',
+			'address'                    => $payrollList->list_address[$i] ?? '',
+			'responsibility_center'      => $payrollList->list_responsibility_center[$i] ?? '',
+			'account_code'               => $payrollList->list_account_code[$i] ?? '',
 			'office_head_name'           => $payrollList->list_office_head_name[$i] ?? '',
 			'head_position'              => $payrollList->list_head_position[$i] ?? '',
 			'head_sign_date_time'        => $payrollList->list_head_sign_date_time[$i] ?? '',
@@ -73,6 +77,10 @@
 		'list_topemployee'          => 'top_employee',
 		'list_agency_lgu'           => 'agency_lgu',
 		'list_payroll_fund'         => 'payroll_fund',
+		'list_office'               => 'office',
+		'list_address'              => 'address',
+		'list_responsibility_center'=> 'responsibility_center',
+		'list_account_code'         => 'account_code',
 		'list_office_head_name'     => 'office_head_name',
 		'list_office_head_position' => 'head_position',
 		'list_accountant_name'      => 'accountant_name',
@@ -272,6 +280,7 @@
 						</div>
 					</div>
 
+					<div class="row g-3 mb-4"><div class="col-sm-6"><small class="text-muted d-block">Office</small><span id="detailOffice">—</span></div><div class="col-sm-6"><small class="text-muted d-block">Address</small><span id="detailAddress">—</span></div><div class="col-sm-6"><small class="text-muted d-block">Responsibility Center</small><span id="detailResponsibilityCenter">—</span></div><div class="col-sm-6"><small class="text-muted d-block">Account Code</small><span id="detailAccountCode">—</span></div></div>
 					<h6 class="fw-bold border-bottom pb-2 mb-3">Totals</h6>
 					<div class="row g-3 mb-4">
 						<div class="col-sm-4">
@@ -408,6 +417,10 @@
 								<label class="form-label">Fund <span class="text-danger">*</span></label>
 								<input type="text" class="form-control" name="payroll_fund" id="editPayrollFund" list="list_payroll_fund" required>
 							</div>
+							<div class="col-md-6"><label class="form-label">Office</label><input type="text" class="form-control" name="office" id="editOffice" list="list_office"></div>
+							<div class="col-md-6"><label class="form-label">Address</label><input type="text" class="form-control" name="address" id="editAddress" list="list_address"></div>
+							<div class="col-md-6"><label class="form-label">Responsibility Center</label><input type="text" class="form-control" name="responsibility_center" id="editResponsibilityCenter" list="list_responsibility_center"></div>
+							<div class="col-md-6"><label class="form-label">Account Code</label><input type="text" class="form-control" name="account_code" id="editAccountCode" list="list_account_code"></div>
 						</div>
 
 						<h6 class="fw-bold border-bottom pb-2 mb-3">Totals</h6>
@@ -567,6 +580,10 @@
 								<label class="form-label">Fund <span class="text-danger">*</span></label>
 								<input type="text" class="form-control" name="payroll_fund" id="addPayrollFund" list="list_payroll_fund" required>
 							</div>
+							<div class="col-md-6"><label class="form-label">Office</label><input type="text" class="form-control" name="office" id="addOffice" list="list_office"></div>
+							<div class="col-md-6"><label class="form-label">Address</label><input type="text" class="form-control" name="address" id="addAddress" list="list_address"></div>
+							<div class="col-md-6"><label class="form-label">Responsibility Center</label><input type="text" class="form-control" name="responsibility_center" id="addResponsibilityCenter" list="list_responsibility_center"></div>
+							<div class="col-md-6"><label class="form-label">Account Code</label><input type="text" class="form-control" name="account_code" id="addAccountCode" list="list_account_code"></div>
 							<div class="col-md-4">
 								<label class="form-label">No. of Months <span class="text-danger">*</span></label>
 								<input type="number" min="1" step="1" class="form-control" name="total_month" id="addTotalMonth" required>
@@ -713,6 +730,10 @@
 			setPayrollDetailText('detailPayrollPeriod', record.payroll_period);
 			setPayrollDetailText('detailPayrollFund', record.payroll_fund);
 			setPayrollDetailText('detailAgencyLgu', record.agency_lgu);
+			setPayrollDetailText('detailOffice', record.office);
+			setPayrollDetailText('detailAddress', record.address);
+			setPayrollDetailText('detailResponsibilityCenter', record.responsibility_center);
+			setPayrollDetailText('detailAccountCode', record.account_code);
 			setPayrollDetailText('detailDateCreated', formatPayrollDetailDate(record.date_created));
 
 			setPayrollDetailText('detailTotalMonthly', formatPayrollDetailMoney(record.total_monthly));
@@ -788,6 +809,10 @@
 			setPayrollEditValue('editPayrollPeriod', record.payroll_period);
 			setPayrollEditValue('editAgencyLgu', record.agency_lgu);
 			setPayrollEditValue('editPayrollFund', record.payroll_fund);
+			setPayrollEditValue('editOffice', record.office);
+			setPayrollEditValue('editAddress', record.address);
+			setPayrollEditValue('editResponsibilityCenter', record.responsibility_center);
+			setPayrollEditValue('editAccountCode', record.account_code);
 
 			setPayrollEditValue('editTotalMonthly', record.total_monthly);
 			setPayrollEditValue('editTotalMonth', record.total_month);
