@@ -444,8 +444,10 @@
 			}
 			window.editPayrollEmployee = function (button) {
 				const data = JSON.parse(button.dataset.payroll || '{}');
-				const selectedValues = { employee_id: data.emlpyee_id, profile_id: data.profile_id, employee: data.employee, position: data.position, philhealth: data.philhealth_no, pagibig: data.pagibig_no, sss: data.sss_no, tin: data.ec_no, monthly_salary: data.rate_monthly, no_days: data.no_days, rate_per_day: data.rate_per_day, rate_per_minute: data.rate_per_minute, tardy_minute: data.tardy_minute, tardy_amount: data.tardy_amount, gross: data.gross_total, philhealth_amount: data.philhealth_amount, pagibig_amount: data.pagibig_amount, sss_amount: data.sss_amount, ec_amount: data.ec_amount, net_amount: data.net_amount };
+				const selectedValues = { id: data.payroll_sub_id, code: data.payroll_code, employee_id: data.emlpyee_id, profile_id: data.profile_id, employee: data.employee, position: data.position, philhealth: data.philhealth_no, pagibig: data.pagibig_no, sss: data.sss_no, tin: data.ec_no, monthly_salary: data.rate_monthly, no_days: data.no_days, rate_per_day: data.rate_per_day, rate_per_minute: data.rate_per_minute, tardy_minute: data.tardy_minute, tardy_amount: data.tardy_amount, gross: data.gross_total, philhealth_amount: data.philhealth_amount, pagibig_amount: data.pagibig_amount, sss_amount: data.sss_amount, ec_amount: data.ec_amount, net_amount: data.net_amount };
 				Object.keys(selectedValues).forEach(function (key) { const input = document.getElementById('edit_sub_' + key); if (input) input.value = selectedValues[key] ?? ''; });
+				document.getElementById('edit_sub_id').value = data.payroll_sub_id || '';
+				document.getElementById('edit_sub_code').value = data.payroll_code || '';
 				bootstrap.Modal.getOrCreateInstance(document.getElementById('payrollEditEmployeeModal')).show();
 			};
 			window.deletePayrollEmployee = async function (button) {
