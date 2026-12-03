@@ -106,7 +106,7 @@ class payrollSubCRUD extends myDatabase {
 	public function listByPayrollCode($payrollCode) {
 		$this->clearlist_payrollSubCRUD();
 		$this->getConnection();
-		$stmt = $this->cnn->prepare('SELECT * FROM payroll_sub_tbl WHERE payroll_code = :payroll_code');
+		$stmt = $this->cnn->prepare('SELECT s.*, e.profileid AS profile_id FROM payroll_sub_tbl s LEFT JOIN employee_tbl e ON e.emp_idcode = s.emlpyee_id WHERE s.payroll_code = :payroll_code');
 		$stmt->execute([':payroll_code' => trim((string) $payrollCode)]);
 		$rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 		usort($rows, static function (array $left, array $right) {
