@@ -124,6 +124,7 @@
 									<th class="remove-dropdown"></th>
 									<th></th>
 									<th></th>
+									<th></th>
 									<th class="remove-dropdown"></th>
 									<th class="remove-dropdown"></th>
 									<th class="remove-dropdown"></th>
@@ -148,6 +149,7 @@
 									<th>Position</th>
 									<th>Monthly Salary</th>
 									<th>#Days</th>
+									<th>Days Present</th>
 									<th>Per day</th>
 									<th>Per Minute</th>
 									<th>Tardy Minute</th>
@@ -222,6 +224,7 @@
 									<td class="remove-dropdown"></td>
 									<td class="remove-dropdown"></td>
 									<td class="remove-dropdown"></td>
+									<td></td>
 									<td></td>
 									<td></td>
 									<td class="remove-dropdown"></td>
