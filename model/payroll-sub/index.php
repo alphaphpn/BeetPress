@@ -134,9 +134,10 @@ class payrollSubCRUD extends myDatabase {
 
 	public function update_payrollSubCRUD($id, array $data) {
 		$this->getConnection();
-		$sql = 'UPDATE payroll_sub_tbl SET employee=:employee, position=:position, rate_monthly=:rate_monthly, no_days=:no_days, rate_per_day=:rate_per_day, rate_per_minute=:rate_per_minute, tardy_minute=:tardy_minute, tardy_amount=:tardy_amount, gross_total=:gross_total, philhealth_amount=:philhealth_amount, pagibig_amount=:pagibig_amount, sss_amount=:sss_amount, ec_amount=:ec_amount, philhealth_no=:philhealth_no, pagibig_no=:pagibig_no, sss_no=:sss_no, ec_no=:ec_no WHERE payroll_sub_id=:id AND payroll_code=:payroll_code';
+		$sql = 'UPDATE payroll_sub_tbl SET employee=:employee, position=:position, rate_monthly=:rate_monthly, no_days=:no_days, no_presents=:no_presents, rate_per_day=:rate_per_day, rate_per_minute=:rate_per_minute, tardy_minute=:tardy_minute, tardy_amount=:tardy_amount, gross_total=:gross_total, philhealth_amount=:philhealth_amount, pagibig_amount=:pagibig_amount, sss_amount=:sss_amount, ec_amount=:ec_amount, philhealth_no=:philhealth_no, pagibig_no=:pagibig_no, sss_no=:sss_no, ec_no=:ec_no WHERE payroll_sub_id=:id AND payroll_code=:payroll_code';
 		$stmt = $this->cnn->prepare($sql);
 		return $stmt->execute([
+			':no_presents'=>$data['no_presents'] ?? 0,
 			':id'=>(int)$id, ':payroll_code'=>trim($data['payroll_code'] ?? ''), ':employee'=>trim($data['employee'] ?? ''), ':position'=>trim($data['position'] ?? ''), ':rate_monthly'=>$data['rate_monthly'] ?? 0, ':no_days'=>$data['no_days'] ?? 0, ':rate_per_day'=>$data['rate_per_day'] ?? 0, ':rate_per_minute'=>$data['rate_per_minute'] ?? 0, ':tardy_minute'=>$data['tardy_minute'] ?? 0, ':tardy_amount'=>$data['tardy_amount'] ?? 0, ':gross_total'=>$data['gross_total'] ?? 0, ':philhealth_amount'=>$data['philhealth_amount'] ?? 0, ':pagibig_amount'=>$data['pagibig_amount'] ?? 0, ':sss_amount'=>$data['sss_amount'] ?? 0, ':ec_amount'=>$data['ec_amount'] ?? 0, ':philhealth_no'=>trim($data['philhealth_no'] ?? ''), ':pagibig_no'=>trim($data['pagibig_no'] ?? ''), ':sss_no'=>trim($data['sss_no'] ?? ''), ':ec_no'=>trim($data['ec_no'] ?? '')
 		]);
 	}

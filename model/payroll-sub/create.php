@@ -19,7 +19,7 @@ $number = static function ($key) use ($value) {
 	$raw = str_replace(',', '', $value($key));
 	return $raw === '' ? 0 : (is_numeric($raw) ? (float) $raw : null);
 };
-$numericFields = ['monthly_salary' => 'rate_monthly', 'no_days' => 'no_days', 'rate_per_day' => 'rate_per_day', 'rate_per_minute' => 'rate_per_minute', 'tardy_minute' => 'tardy_minute', 'tardy_amount' => 'tardy_amount', 'gross' => 'gross_total', 'philhealth_amount' => 'philhealth_amount', 'pagibig_amount' => 'pagibig_amount', 'sss_amount' => 'sss_amount', 'ec_amount' => 'ec_amount'];
+$numericFields = ['monthly_salary' => 'rate_monthly', 'no_days' => 'no_days', 'no_presents' => 'no_presents', 'rate_per_day' => 'rate_per_day', 'rate_per_minute' => 'rate_per_minute', 'tardy_minute' => 'tardy_minute', 'tardy_amount' => 'tardy_amount', 'gross' => 'gross_total', 'philhealth_amount' => 'philhealth_amount', 'pagibig_amount' => 'pagibig_amount', 'sss_amount' => 'sss_amount', 'ec_amount' => 'ec_amount'];
 $data = ['payroll_code' => $value('payroll_code'), 'emlpyee_id' => $value('employee_id'), 'employee' => $value('employee'), 'position' => $value('position'), 'no_month' => 0, 'philhealth_no' => $value('philhealth'), 'pagibig_no' => $value('pagibig'), 'sss_no' => $value('sss'), 'ec_no' => $value('tin')];
 foreach ($numericFields as $input => $column) { $data[$column] = $number($input); if ($data[$column] === null) { echo json_encode(['status' => 'error', 'message' => 'Invalid numeric value.']); exit; } }
 
