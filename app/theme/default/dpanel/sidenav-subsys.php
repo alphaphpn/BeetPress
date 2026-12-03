@@ -66,6 +66,11 @@
 								Daily TIme Record (DTR)
 							</a>
 
+							<a class="nav-link" href="payroll-list">
+								<div class="sb-nav-link-icon"><i class="fas fa-money-check-alt"></i></div>
+								Payroll
+							</a>
+
 							<!-- a class="nav-link" href="employee-id-reg">
 								<div class="sb-nav-link-icon"><i class="far fa-address-card"></i></div>
 								Employee ID Registration

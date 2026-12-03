@@ -7,7 +7,7 @@
 	
 ?>
 
-	<section class="position-relative bg-light w-100 vh-100 pt-3 pb-5 clearfix">
+	<section class="position-relative bg-light w-100 pt-3 pb-5 clearfix">
 		<div class="container my-4">
 			<?php if ($fileExists): ?>
 				<div class="ratio ratio-4x3 border rounded shadow-sm">

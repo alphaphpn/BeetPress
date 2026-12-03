@@ -1,0 +1,467 @@
+	<?php
+		include_once "model/payroll/index.php";
+
+		$payrollIdRaw = $_GET['id'] ?? null;
+		$payrollId = (is_scalar($payrollIdRaw) && ctype_digit((string) $payrollIdRaw) && (int) $payrollIdRaw > 0)
+			? (int) $payrollIdRaw
+			: null;
+		$payrollRecord = null;
+		$payrollSubRecords = [];
+		$payrollEmployees = [];
+		$payrollPageError = '';
+
+		if ($payrollId) {
+			try {
+				$payrollModel = new payrollCRUD();
+				$payrollModel->getConnection();
+				$payrollStatement = $payrollModel->cnn->prepare(
+					'SELECT * FROM payroll_tbl WHERE payroll_id = :payroll_id LIMIT 1'
+				);
+				$payrollStatement->bindValue(':payroll_id', $payrollId, PDO::PARAM_INT);
+				$payrollStatement->execute();
+				$payrollRecord = $payrollStatement->fetch(PDO::FETCH_ASSOC) ?: null;
+				if (!$payrollRecord) {
+					$payrollPageError = 'The selected payroll record was not found.';
+				} else {
+					try {
+						require_once "model/payroll-sub/index.php";
+						$payrollSubModel = new payrollSubCRUD();
+						$payrollSubRecords = $payrollSubModel->listByPayrollCode($payrollRecord['payroll_code'] ?? '');
+						$payrollTotals = $payrollSubModel->syncPayrollTotals($payrollRecord['payroll_code'] ?? '');
+						foreach (['total_monthly', 'total_gross', 'total_philhealth', 'total_pagibig', 'total_sss', 'total_ec', 'total_net'] as $totalField) {
+							if (array_key_exists($totalField, $payrollTotals)) {
+								$payrollRecord[$totalField] = $payrollTotals[$totalField];
+							}
+						}
+					} catch (Throwable $exception) {
+						error_log('Payroll employee list load error: ' . $exception->getMessage());
+						$payrollPageError = 'Payroll loaded, but the employee list could not be loaded.';
+					}
+					try {
+						require_once "model/employee/index.php";
+						$employeeModel = new employeeAcct();
+						$payrollEmployees = $employeeModel->fn_employeeToPayroll();
+					} catch (Throwable $exception) {
+						error_log('Payroll employee picker load error: ' . $exception->getMessage());
+					}
+				}
+			} catch (Throwable $exception) {
+				error_log('Payroll page load error: ' . $exception->getMessage());
+				$payrollPageError = 'Unable to load the selected payroll record.';
+			}
+		} else {
+			$payrollPageError = 'A valid Payroll ID is required.';
+		}
+
+		$payrollValue = static function ($key, $default = '—') use (&$payrollRecord) {
+			$value = $payrollRecord[$key] ?? '';
+			return $value === '' || $value === null ? $default : htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+		};
+		$payrollMoney = static function ($key) use (&$payrollRecord) {
+			$value = $payrollRecord[$key] ?? null;
+			return $value === null || $value === '' ? '₱ 0.00' : '₱ ' . number_format((float) $value, 2);
+		};
+		$payrollDate = static function ($value) {
+			if (!$value || $value === '0000-00-00') return '—';
+			$timestamp = strtotime((string) $value);
+			return $timestamp ? date('M j, Y', $timestamp) : htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+		};
+	?>
+	<div class="container-fluid">
+		<div class="pt-3">
+			<div class="card">
+				<div class="card-header">
+					<h5 class="card-title mb-0">Payroll <?php echo $payrollValue('payroll_code'); ?></h5>
+					<small class="text-muted" id="payrollDetailModalSubtitle"><?php echo $payrollValue('payroll_period'); ?></small>
+					<hr>
+					<?php if ($payrollPageError): ?><div class="alert alert-danger mb-3"><?php echo htmlspecialchars($payrollPageError, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
+					<h6 class="fw-bold border-bottom pb-2 mb-3">Payroll Information</h6>
+
+					<div class="row g-3 mb-4">
+						<div class="col-sm-6">
+							<small class="text-muted d-block">Payroll ID</small>
+							<span id="detailPayrollId"><?php echo $payrollValue('payroll_id'); ?></span>
+						</div>
+						<div class="col-sm-6">
+							<small class="text-muted d-block">Payroll Code</small>
+							<span id="detailPayrollCode"><?php echo $payrollValue('payroll_code'); ?></span>
+						</div>
+						<div class="col-sm-6">
+							<small class="text-muted d-block">Employee</small>
+							<span id="detailEmployee"><?php echo $payrollValue('top_employee'); ?></span>
+						</div>
+						<div class="col-sm-6">
+							<small class="text-muted d-block">Period</small>
+							<span id="detailPayrollPeriod"><?php echo $payrollValue('payroll_period'); ?></span>
+						</div>
+						<div class="col-sm-6">
+							<small class="text-muted d-block">Fund</small>
+							<span id="detailPayrollFund"><?php echo $payrollValue('payroll_fund'); ?></span>
+						</div>
+						<div class="col-sm-6">
+							<small class="text-muted d-block">Agency / LGU</small>
+							<span id="detailAgencyLgu"><?php echo $payrollValue('agency_lgu'); ?></span>
+						</div>
+						<div class="col-sm-6">
+							<small class="text-muted d-block">Date Created</small>
+							<span id="detailDateCreated"><?php echo $payrollDate($payrollRecord['date_created'] ?? null); ?></span>
+						</div>
+					</div>
+				</div>
+				<div class="card-body">
+					<!-- List of Employee in the Payroll -->
+					<div class="d-flex justify-content-end mb-3">
+						<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#payrollAddEmployeeModal">
+							<i class="fas fa-user-plus me-1"></i>Add Employee
+						</button>
+					</div>
+					<div class="table-responsive">
+						<table id="listRecView" class="table table-dark table-striped table-hover">
+							<thead id="remSortH">
+								<tr>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th></th>
+									<th></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+									<th class="remove-dropdown"></th>
+								</tr>
+							</thead>
+
+							<thead id="theadtitle">
+								<tr>
+									<th>No.</th>
+									<th class="sticky-col">Employee</th>
+									<th>Position</th>
+									<th>Monthly Salary</th>
+									<th>#Days</th>
+									<th>Per day</th>
+									<th>Per Minute</th>
+									<th>Tardy Minute</th>
+									<th>Tardy Amount</th>
+									<th>Gross</th>
+									<th>PhilHealth</th>
+									<th>Pag-Ibig</th>
+									<th>SSS</th>
+									<th>EC</th>
+									<th>NET Amount</th>
+									<th>PhilHealth No.</th>
+									<th>Pag-Ibig No.</th>
+									<th>SSS No.</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+
+							<tbody>
+								<?php foreach ($payrollSubRecords as $index => $employeePayroll): ?>
+									<?php
+										$subEscape = static function ($value) {
+											return htmlspecialchars((string) ($value ?? '—'), ENT_QUOTES, 'UTF-8');
+										};
+										$subMoney = static function ($value) {
+											return '₱ ' . number_format((float) ($value ?? 0), 2);
+										};
+										$subNet = (float) ($employeePayroll['gross_total'] ?? 0)
+											- (float) ($employeePayroll['philhealth_amount'] ?? 0)
+											- (float) ($employeePayroll['pagibig_amount'] ?? 0)
+											- (float) ($employeePayroll['sss_amount'] ?? 0)
+											- (float) ($employeePayroll['ec_amount'] ?? 0);
+										$employeePayroll['net_amount'] = $subNet;
+										$employeePayroll['payroll_code'] = $payrollRecord['payroll_code'] ?? '';
+										$subJson = htmlspecialchars(json_encode($employeePayroll, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8');
+									?>
+									<tr>
+										<td><?php echo $index + 1; ?></td>
+										<td class="sticky-col"><?php echo $subEscape($employeePayroll['employee'] ?? ''); ?></td>
+										<td><?php echo $subEscape($employeePayroll['position'] ?? ''); ?></td>
+										<td class="text-end text-nowrap"><?php echo $subMoney($employeePayroll['rate_monthly'] ?? 0); ?></td>
+										<td><?php echo $subEscape($employeePayroll['no_days'] ?? 0); ?></td>
+										<td class="text-end text-nowrap"><?php echo $subMoney($employeePayroll['rate_per_day'] ?? 0); ?></td>
+										<td class="text-end text-nowrap"><?php echo $subMoney($employeePayroll['rate_per_minute'] ?? 0); ?></td>
+										<td><?php echo $subEscape($employeePayroll['tardy_minute'] ?? 0); ?></td>
+										<td class="text-end text-nowrap"><?php echo $subMoney($employeePayroll['tardy_amount'] ?? 0); ?></td>
+										<td class="text-end text-nowrap"><?php echo $subMoney($employeePayroll['gross_total'] ?? 0); ?></td>
+										<td class="text-end text-nowrap"><?php echo $subMoney($employeePayroll['philhealth_amount'] ?? 0); ?></td>
+										<td class="text-end text-nowrap"><?php echo $subMoney($employeePayroll['pagibig_amount'] ?? 0); ?></td>
+										<td class="text-end text-nowrap"><?php echo $subMoney($employeePayroll['sss_amount'] ?? 0); ?></td>
+										<td class="text-end text-nowrap"><?php echo $subMoney($employeePayroll['ec_amount'] ?? 0); ?></td>
+										<td class="text-end text-nowrap fw-semibold"><?php echo $subMoney($subNet); ?></td>
+										<td><?php echo $subEscape($employeePayroll['philhealth_no'] ?? ''); ?></td>
+										<td><?php echo $subEscape($employeePayroll['pagibig_no'] ?? ''); ?></td>
+										<td><?php echo $subEscape($employeePayroll['sss_no'] ?? ''); ?></td>
+										<td class="text-nowrap">
+											<div class="d-flex gap-1 justify-content-center">
+														<button type="button" class="btn btn-sm btn-outline-primary" onclick="editPayrollEmployee(this)" data-payroll="<?php echo $subJson; ?>">
+													<i class="fas fa-edit me-1"></i>Edit
+												</button>
+														<button type="button" class="btn btn-sm btn-outline-danger" onclick="deletePayrollEmployee(this)" data-payroll-id="<?php echo (int)($employeePayroll['payroll_sub_id'] ?? 0); ?>" data-payroll-code="<?php echo $subEscape($payrollRecord['payroll_code'] ?? ''); ?>">
+													<i class="fas fa-trash me-1"></i>Delete
+												</button>
+											</div>
+										</td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+
+							<tfoot>
+								<tr>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td></td>
+									<td></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+									<td class="remove-dropdown"></td>
+								</tr>
+							</tfoot>
+						</table>
+					</div>
+				</div>
+				<div class="card-footer">
+					<h6 class="fw-bold border-bottom pb-2 mb-3">Totals</h6>
+					<div class="row g-3 mb-4">
+						<div class="col-sm-4">
+							<small class="text-muted d-block">Monthly Total</small>
+							<span id="detailTotalMonthly"><?php echo $payrollMoney('total_monthly'); ?></span>
+						</div>
+						<div class="col-sm-4">
+							<small class="text-muted d-block">No. of Months</small>
+							<span id="detailTotalMonth"><?php echo $payrollValue('total_month'); ?></span>
+						</div>
+						<div class="col-sm-4">
+							<small class="text-muted d-block">Gross</small>
+							<span id="detailTotalGross"><?php echo $payrollMoney('total_gross'); ?></span>
+						</div>
+						<div class="col-sm-4">
+							<small class="text-muted d-block">PhilHealth</small>
+							<span id="detailTotalPhilhealth"><?php echo $payrollMoney('total_philhealth'); ?></span>
+						</div>
+						<div class="col-sm-4">
+							<small class="text-muted d-block">Pag-IBIG</small>
+							<span id="detailTotalPagibig"><?php echo $payrollMoney('total_pagibig'); ?></span>
+						</div>
+						<div class="col-sm-4">
+							<small class="text-muted d-block">SSS</small>
+							<span id="detailTotalSss"><?php echo $payrollMoney('total_sss'); ?></span>
+						</div>
+						<div class="col-sm-4">
+							<small class="text-muted d-block">EC</small>
+							<span id="detailTotalEc"><?php echo $payrollMoney('total_ec'); ?></span>
+						</div>
+						<div class="col-sm-4">
+							<small class="text-muted d-block">Net</small>
+							<span id="detailTotalNet" class="fw-bold"><?php echo $payrollMoney('total_net'); ?></span>
+						</div>
+					</div>
+					<h6 class="fw-bold border-bottom pb-2 mb-3">Signatories</h6>
+					<div class="table-responsive">
+						<table class="table table-sm table-bordered mb-0">
+							<thead class="table-light">
+								<tr>
+									<th>Role</th>
+									<th>Name</th>
+									<th>Position</th>
+									<th>Signed At</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td>Office Head</td>
+									<td id="detailOfficeHeadName"><?php echo $payrollValue('office_head_name'); ?></td>
+									<td id="detailOfficeHeadPosition"><?php echo $payrollValue('head_position'); ?></td>
+									<td id="detailOfficeHeadSignedAt"><?php echo $payrollValue('head_sign_date_time'); ?></td>
+								</tr>
+								<tr>
+									<td>Accountant</td>
+									<td id="detailAccountantName"><?php echo $payrollValue('accountant_name'); ?></td>
+									<td id="detailAccountantPosition"><?php echo $payrollValue('accountant_position'); ?></td>
+									<td id="detailAccountantSignedAt"><?php echo $payrollValue('accountant_sign_date_time'); ?></td>
+								</tr>
+								<tr>
+									<td>Treasurer</td>
+									<td id="detailTreasurerName"><?php echo $payrollValue('treasurer_name'); ?></td>
+									<td id="detailTreasurerPosition"><?php echo $payrollValue('treasurer_position'); ?></td>
+									<td id="detailTreasurerSignedAt"><?php echo $payrollValue('treasurer_sign_date_time'); ?></td>
+								</tr>
+								<tr>
+									<td>Agency Head</td>
+									<td id="detailAgencyHeadName"><?php echo $payrollValue('agency_head_name'); ?></td>
+									<td id="detailAgencyHeadPosition"><?php echo $payrollValue('agency_position'); ?></td>
+									<td id="detailAgencyHeadSignedAt"><?php echo $payrollValue('agency_sign_date_time'); ?></td>
+								</tr>
+								<tr>
+									<td>Cashier</td>
+									<td id="detailCashierName"><?php echo $payrollValue('cashier_name'); ?></td>
+									<td id="detailCashierPosition"><?php echo $payrollValue('cashier_position'); ?></td>
+									<td id="detailCashierSignedAt"><?php echo $payrollValue('cashier_sign_date_time'); ?></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<hr>
+
+					<div class="d-flex justify-content-end mb-3">
+						<a href="#" type="button" class="btn btn-primary" onclick="printPayrollPreview(event)">
+							<i class="fas fa-print"></i> Print Preview
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="modal fade text-dark" id="payrollEditEmployeeModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content"><form id="payrollEditEmployeeForm"><div class="modal-header"><h5 class="modal-title">Edit Payroll Employee</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="payrollEditSubAlert"></div><input type="hidden" name="payroll_sub_id" id="edit_sub_id"><input type="hidden" name="payroll_code" id="edit_sub_code"><div class="row g-3 mb-3"><?php foreach ([['employee','Employee Name'],['position','Designation'],['philhealth','PhilHealth'],['pagibig','Pag-Ibig'],['sss','SSS'],['tin','TIN']] as $field): ?><div class="col-md-4"><label class="form-label"><?php echo $field[1]; ?></label><input type="text" class="form-control" name="<?php echo $field[0]; ?>" id="edit_sub_<?php echo $field[0]; ?>" <?php echo in_array($field[0], ['employee','position'], true) ? 'required' : ''; ?>></div><?php endforeach; ?></div><div class="row g-3"><?php foreach ([['monthly_salary','Monthly Salary'],['no_days','#Days'],['rate_per_day','Rate Per Day'],['rate_per_minute','Rate Per Minute'],['tardy_minute','Tardy Minute'],['tardy_amount','Tardy Amount'],['gross','Gross'],['philhealth_amount','PhilHealth Amount'],['pagibig_amount','Pag-Ibig Amount'],['sss_amount','SSS Amount'],['ec_amount','EC Amount'],['net_amount','NET Amount']] as $field): ?><div class="col-md-3"><label class="form-label"><?php echo $field[1]; ?></label><input type="number" step="0.000001" class="form-control edit-sub-calc" name="<?php echo $field[0]; ?>" id="edit_sub_<?php echo $field[0]; ?>" <?php echo in_array($field[0], ['rate_per_day','rate_per_minute','tardy_amount','gross','net_amount'], true) ? 'readonly' : ''; ?>></div><?php endforeach; ?></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save Changes</button></div></form></div></div></div>
+
+	<div class="modal fade text-dark" id="payrollAddEmployeeModal" tabindex="-1" aria-hidden="true">
+		<div class="modal-dialog modal-fullscreen-lg-down modal-xl modal-dialog-scrollable">
+			<div class="modal-content">
+				<div class="modal-header"><h5 class="modal-title">Add Employee to Payroll</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+				<div class="modal-body">
+					<div id="payrollSubAlert"></div>
+					<div class="table-responsive mb-4">
+						<table id="payrollEmployeePickerTable" class="table table-striped table-hover table-sm align-middle w-100">
+							<thead><tr><th>Employee ID</th><th>Employee Name</th><th>Designation</th><th>Profile ID</th><th>PhilHealth</th><th>Pag-Ibig</th><th>SSS</th><th>TIN</th><th>Action</th></tr></thead>
+							<tbody>
+							<?php foreach ($payrollEmployees as $employee): ?>
+								<?php $employeeJson = htmlspecialchars(json_encode($employee, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8'); ?>
+								<tr><td><?php echo htmlspecialchars((string) ($employee['employee_id'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['employee_full_name'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['designation'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['profile_id'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['philhealth'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['pagibig'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['sss'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['tin'] ?? '')); ?></td><td><button type="button" class="btn btn-sm btn-primary select-payroll-employee" data-employee="<?php echo $employeeJson; ?>">Select</button></td></tr>
+							<?php endforeach; ?>
+							</tbody>
+						</table>
+					</div>
+					<form id="payrollSubForm">
+						<input type="hidden" name="payroll_code" value="<?php echo $payrollValue('payroll_code', ''); ?>">
+						<div class="row g-3 mb-3">
+							<?php foreach ([['employee_id','Employee ID'],['employee','Employee Name'],['position','Designation'],['profile_id','Profile ID'],['philhealth','PhilHealth'],['pagibig','Pag-Ibig'],['sss','SSS'],['tin','TIN']] as $field): ?><div class="col-md-3"><label class="form-label"><?php echo $field[1]; ?></label><input type="text" class="form-control" name="<?php echo $field[0]; ?>" id="sub_<?php echo $field[0]; ?>" readonly></div><?php endforeach; ?>
+						</div>
+						<div class="row g-3">
+							<div class="col-md-3"><label class="form-label">Monthly Salary</label><input type="number" min="0" step="0.01" class="form-control calc-input" name="monthly_salary" id="sub_monthly_salary" required></div>
+							<div class="col-md-2"><label class="form-label">#Days</label><input type="number" min="0" step="0.01" class="form-control calc-input" name="no_days" id="sub_no_days" required></div>
+							<div class="col-md-3"><label class="form-label">Rate Per Day</label><input type="number" step="0.0001" class="form-control" name="rate_per_day" id="sub_rate_per_day" readonly></div>
+							<div class="col-md-3"><label class="form-label">Rate Per Minute</label><input type="number" step="0.000001" class="form-control" name="rate_per_minute" id="sub_rate_per_minute" readonly></div>
+							<div class="col-md-2"><label class="form-label">Tardy Minute</label><input type="number" min="0" step="0.01" class="form-control calc-input" name="tardy_minute" id="sub_tardy_minute"></div>
+							<div class="col-md-3"><label class="form-label">Tardy Amount</label><input type="number" step="0.01" class="form-control" name="tardy_amount" id="sub_tardy_amount" readonly></div>
+							<div class="col-md-3"><label class="form-label">Gross</label><input type="number" step="0.01" class="form-control" name="gross" id="sub_gross" readonly></div>
+							<div class="col-md-3"><label class="form-label">PhilHealth Amount</label><input type="number" min="0" step="0.01" class="form-control calc-input" name="philhealth_amount" id="sub_philhealth_amount"></div>
+							<div class="col-md-3"><label class="form-label">Pag-Ibig Amount</label><input type="number" min="0" step="0.01" class="form-control calc-input" name="pagibig_amount" id="sub_pagibig_amount"></div>
+							<div class="col-md-3"><label class="form-label">SSS Amount</label><input type="number" min="0" step="0.01" class="form-control calc-input" name="sss_amount" id="sub_sss_amount"></div>
+							<div class="col-md-3"><label class="form-label">EC Amount</label><input type="number" min="0" step="0.01" class="form-control calc-input" name="ec_amount" id="sub_ec_amount"></div>
+							<div class="col-md-3"><label class="form-label">NET Amount</label><input type="number" step="0.01" class="form-control" name="net_amount" id="sub_net_amount" readonly></div>
+						</div>
+						<div class="d-flex justify-content-end mt-4"><button type="submit" class="btn btn-success"><i class="fas fa-save me-1"></i>Save Employee</button></div>
+					</form>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		const payrollPrintData = <?php echo json_encode(['main' => $payrollRecord ?: [], 'employees' => $payrollSubRecords], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
+		function printPayrollPreview(event) {
+			event.preventDefault();
+			const main = payrollPrintData.main || {}, employees = payrollPrintData.employees || [];
+			const esc = value => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+			const money = value => Number(value || 0).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+			const net = row => Number(row.gross_total || 0) - Number(row.philhealth_amount || 0) - Number(row.pagibig_amount || 0) - Number(row.sss_amount || 0) - Number(row.ec_amount || 0);
+			const rows = employees.map((row, index) => '<tr><td>'+(index+1)+'</td><td>'+esc(row.employee)+'</td><td>'+esc(row.position)+'</td><td>'+money(row.rate_monthly)+'</td><td>'+esc(row.no_days)+'</td><td>'+esc(row.no_presents || '')+'</td><td>'+money(row.rate_per_day)+'</td><td>'+money(row.rate_per_minute)+'</td><td>'+esc(row.tardy_minute)+'</td><td>'+money(row.tardy_amount)+'</td><td>'+money(row.gross_total)+'</td><td>'+money(row.philhealth_amount)+'</td><td>'+money(row.pagibig_amount)+'</td><td>'+money(row.sss_amount)+'</td><td>'+money(row.ec_amount)+'</td><td>'+money(net(row))+'</td><td>'+esc(row.pagibig_no)+'</td><td>'+esc(row.sss_no)+'</td><td>'+esc(row.philhealth_no)+'</td></tr>').join('');
+			const w = window.open('', '_blank'); if (!w) { alert('Please allow pop-ups to open Print Preview.'); return; }
+			const logoUrl = <?php echo json_encode(($domainhome ?? '') . '/assets/media/favicon.png'); ?>;
+			w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Payroll '+esc(main.payroll_code)+'</title><style>@page{size:landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;font-size:9px;color:#111;margin:0}.header{text-align:center;border-bottom:3px solid #111;padding-bottom:5px;position:relative;min-height:55px}.header-logo{position:absolute;left:18%;top:0;width:48px;height:48px;object-fit:contain}.header h1{font-size:14px;margin:0}.header p{margin:2px 0}.title{text-align:center;font-weight:bold;font-size:13px;margin:7px 0 1px}.meta{margin:5px 0}.meta strong{margin-right:35px}.ack{font-size:9px;margin:5px 0}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #111;padding:3px 2px;text-align:center;vertical-align:middle;overflow:hidden}th{font-weight:bold;background:#f3f3f3}td:nth-child(2),td:nth-child(3){text-align:left}th:nth-child(2){width:13%}th:nth-child(3){width:9%}.subtotal td{font-weight:bold}.signatures{display:flex;justify-content:space-between;margin-top:20px;gap:18px}.signature{width:19%;min-height:70px}.signature .line{border-top:1px solid #111;margin-top:35px;padding-top:4px;font-weight:bold}.signature small{display:block;margin-top:3px}.nothing{text-align:center;font-style:italic}.footer-note{margin-top:12px;font-size:9px}</style></head><body><div class="header"><img class="header-logo" src="'+esc(logoUrl)+'" alt="Province logo"><p>Republic of the Philippines</p><h1>PROVINCE OF ZAMBOANGA SIBUGAY</h1><p>PAYROLL</p></div><div class="title">SALARY OF CONTRACT OF SERVICES</div><div class="title" style="font-size:10px;font-weight:normal">For the period '+esc(main.payroll_period)+'</div><div class="meta">Agency / LGU: <strong>'+esc(main.agency_lgu)+'</strong> Fund: <strong>'+esc(main.payroll_fund)+'</strong></div><div class="ack">We acknowledge receipt of cash shown opposite our name as full compensation for services rendered for the period covered.</div><table><thead><tr><th>No.</th><th>EMPLOYEE NAME</th><th>DESIGNATION</th><th>Monthly Salary</th><th>No. of Days</th><th>Days Present</th><th>Per day</th><th>Per Minute</th><th>Tardy / U.time<br>(Minutes)</th><th>Tardy / U.time<br>Amount</th><th>Gross<br>Total</th><th>PhilHealth</th><th>Pag-Ibig</th><th>SSS</th><th>EC</th><th>Net<br>Amt.</th><th>Pag-Ibig</th><th>SSS</th><th>PhilHealth</th></tr></thead><tbody>'+rows+(rows?'':'<tr><td colspan="19" class="nothing">*** Nothing follows ***</td></tr>')+'</tbody><tfoot><tr class="subtotal"><td colspan="3" style="text-align:right">Sub-Total:</td><td>'+money(main.total_monthly)+'</td><td colspan="6"></td><td>'+money(main.total_gross)+'</td><td>'+money(main.total_philhealth)+'</td><td>'+money(main.total_pagibig)+'</td><td>'+money(main.total_sss)+'</td><td>'+money(main.total_ec)+'</td><td>'+money(main.total_net)+'</td><td colspan="3"></td></tr></tfoot></table><div class="signatures"><div class="signature">CERTIFIED services have been duly rendered as stated.<div class="line">'+esc(main.agency_head_name)+'</div><small>'+esc(main.agency_position)+'</small><small>Date: __________</small></div><div class="signature">CERTIFIED as to completeness of supporting documents.<div class="line">'+esc(main.accountant_name)+'</div><small>'+esc(main.accountant_position)+'</small><small>Date: __________</small></div><div class="signature">THIS IS TO CERTIFY that funds is available to defray the aforesaid obligation<div class="line">'+esc(main.treasurer_name)+'</div><small>'+esc(main.treasurer_position)+'</small><small>Date: __________</small></div><div class="signature">APPROVED BY:<div class="line">'+esc(main.office_head_name)+'</div><small>'+esc(main.head_position)+'</small><small>Date: __________</small></div><div class="signature">Certified each employee has been fully paid<div class="line">'+esc(main.cashier_name)+'</div><small>'+esc(main.cashier_position)+'</small><small>Date: __________</small></div></div><div class="footer-note">Payroll Code: '+esc(main.payroll_code)+'</div><script>window.onload=function(){window.print();};<\/script></body></html>');
+			w.document.close();
+		}
+		$(function () {
+			const picker = $('#payrollEmployeePickerTable').DataTable({ searching: true, pageLength: 10, order: [[1, 'asc']] });
+			function applyPayrollTotals(totals) {
+				if (!totals) return;
+				['total_monthly','total_gross','total_philhealth','total_pagibig','total_sss','total_ec','total_net'].forEach(function (key) {
+					const target = document.getElementById('detail' + key.replace(/(^|_)([a-z])/g, function (_, __, c) { return c.toUpperCase(); }));
+					if (target) target.textContent = '₱ ' + Number(totals[key] || 0).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+				});
+			}
+			function payrollTableEscape(value) { return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+			function appendPayrollEmployeeRow(record) {
+				if (!record || !$.fn.dataTable.isDataTable('#listRecView')) return;
+				const table = $('#listRecView').DataTable();
+				const money = value => '₱ ' + Number(value || 0).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+				const net = Number(record.gross_total || 0) - Number(record.philhealth_amount || 0) - Number(record.pagibig_amount || 0) - Number(record.sss_amount || 0) - Number(record.ec_amount || 0);
+				const json = payrollTableEscape(JSON.stringify(record));
+				table.row.add([
+					table.rows().count() + 1, payrollTableEscape(record.employee), payrollTableEscape(record.position), money(record.rate_monthly), payrollTableEscape(record.no_days), money(record.rate_per_day), money(record.rate_per_minute), payrollTableEscape(record.tardy_minute), money(record.tardy_amount), money(record.gross_total), money(record.philhealth_amount), money(record.pagibig_amount), money(record.sss_amount), money(record.ec_amount), money(net), payrollTableEscape(record.philhealth_no), payrollTableEscape(record.pagibig_no), payrollTableEscape(record.sss_no), '<button type="button" class="btn btn-sm btn-outline-primary" onclick="editPayrollEmployee(this)" data-payroll="' + json + '"><i class="fas fa-edit"></i></button> <button type="button" class="btn btn-sm btn-outline-danger" onclick="deletePayrollEmployee(this)" data-payroll-id="' + payrollTableEscape(record.payroll_sub_id) + '" data-payroll-code="' + payrollTableEscape(record.payroll_code) + '"><i class="fas fa-trash"></i></button>'
+				]).draw(false);
+			}
+			window.editPayrollEmployee = function (button) {
+				const data = JSON.parse(button.dataset.payroll || '{}');
+				Object.keys(data).forEach(function (key) { const input = document.getElementById('edit_sub_' + key); if (input) input.value = data[key] ?? ''; });
+				bootstrap.Modal.getOrCreateInstance(document.getElementById('payrollEditEmployeeModal')).show();
+			};
+			window.deletePayrollEmployee = async function (button) {
+				if (!confirm('Delete this employee from the payroll? This action cannot be undone.')) return;
+				const body = new URLSearchParams({ payroll_sub_id: button.dataset.payrollId || '', payroll_code: button.dataset.payrollCode || '' });
+				const response = await fetch('model/payroll-sub/delete.php', { method: 'POST', headers: {'Content-Type':'application/x-www-form-urlencoded'}, body: body });
+				const result = await response.json(); if (result.status === 'success') { applyPayrollTotals(result.totals); button.closest('tr').remove(); } else alert(result.message || 'Unable to delete employee.');
+			};
+			$('.edit-sub-calc').on('input', function () { const s=parseFloat($('#edit_sub_monthly_salary').val())||0,d=parseFloat($('#edit_sub_no_days').val())||0,t=parseFloat($('#edit_sub_tardy_minute').val())||0,pd=d?s/d:0,pm=pd/8/60,ta=pm*t; $('#edit_sub_rate_per_day').val(pd.toFixed(4));$('#edit_sub_rate_per_minute').val(pm.toFixed(6));$('#edit_sub_tardy_amount').val(ta.toFixed(2));$('#edit_sub_gross').val((s-ta).toFixed(2));const ded=['philhealth_amount','pagibig_amount','sss_amount','ec_amount'].reduce((a,k)=>a+(parseFloat($('#edit_sub_'+k).val())||0),0);$('#edit_sub_net_amount').val((s-ded).toFixed(2)); });
+			$('#payrollEditEmployeeForm').on('submit', async function (event) { event.preventDefault(); if (!this.checkValidity()) { this.reportValidity(); return; } const response=await fetch('model/payroll-sub/update.php',{method:'POST',body:new FormData(this)}); const result=await response.json(); if(result.status==='success') { applyPayrollTotals(result.totals); bootstrap.Modal.getInstance(document.getElementById('payrollEditEmployeeModal')).hide(); } else $('#payrollEditSubAlert').html('<div class="alert alert-danger">'+result.message+'</div>'); });
+			$('#payrollEmployeePickerTable tbody').on('click', '.select-payroll-employee', function () {
+				const employee = JSON.parse(this.dataset.employee || '{}');
+				const selectedValues = {
+					employee_id: employee.employee_id,
+					employee: employee.employee_full_name,
+					position: employee.designation,
+					profile_id: employee.profile_id,
+					philhealth: employee.philhealth,
+					pagibig: employee.pagibig,
+					sss: employee.sss,
+					tin: employee.tin
+				};
+				Object.keys(selectedValues).forEach(function (key) {
+					const input = document.getElementById('sub_' + key);
+					if (input) input.value = selectedValues[key] ?? '';
+				});
+				$('#payrollSubAlert').html('<div class="alert alert-info py-2">Employee selected. Complete the payroll details below.</div>');
+			});
+			$('.calc-input').on('input', function () {
+				const salary = parseFloat($('#sub_monthly_salary').val()) || 0, days = parseFloat($('#sub_no_days').val()) || 0, tardy = parseFloat($('#sub_tardy_minute').val()) || 0;
+				const perDay = days > 0 ? salary / days : 0, perMinute = perDay / 8 / 60, tardyAmount = perMinute * tardy, gross = salary - tardyAmount;
+				$('#sub_rate_per_day').val(perDay.toFixed(4)); $('#sub_rate_per_minute').val(perMinute.toFixed(6)); $('#sub_tardy_amount').val(tardyAmount.toFixed(2)); $('#sub_gross').val(gross.toFixed(2));
+				const deductions = ['philhealth_amount','pagibig_amount','sss_amount','ec_amount'].reduce((sum, key) => sum + (parseFloat($('#sub_' + key).val()) || 0), 0);
+				$('#sub_net_amount').val((salary - deductions).toFixed(2));
+			});
+			$('#payrollSubForm').on('submit', async function (event) {
+				event.preventDefault();
+				if (!this.checkValidity() || !$('#sub_employee_id').val()) { this.reportValidity(); if (!$('#sub_employee_id').val()) $('#payrollSubAlert').html('<div class="alert alert-danger">Select an employee first.</div>'); return; }
+				try {
+					const response = await fetch('model/payroll-sub/create.php', { method: 'POST', body: new FormData(this) });
+					const result = await response.json();
+					if (result.status === 'success') { applyPayrollTotals(result.totals); appendPayrollEmployeeRow(result.record); $('#payrollSubAlert').html('<div class="alert alert-success">Employee saved successfully.</div>'); bootstrap.Modal.getInstance(document.getElementById('payrollAddEmployeeModal')).hide(); } else $('#payrollSubAlert').html('<div class="alert alert-danger">' + (result.message || 'Unable to save employee.') + '</div>');
+				} catch (error) {
+					$('#payrollSubAlert').html('<div class="alert alert-danger">Unable to save employee. Check the server/database connection.</div>');
+				}
+			});
+		});
+	</script>

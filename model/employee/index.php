@@ -1241,6 +1241,65 @@
 
 			// Update Employee on Admin Dashboard
 
+			// Return active employees in the format required by payroll processing.
+			public function fn_employeeToPayroll() {
+				$this->getConnection();
+
+				$sql = "SELECT
+						e.emp_idcode AS employee_id,
+						e.designationforid AS designation,
+						e.profileid AS profile_id,
+						p.first_name AS firstname,
+						p.middle_name AS middlename,
+						p.last_name AS lastname,
+						p.suffix,
+						MAX(CASE WHEN LOWER(TRIM(i.idtype)) = 'philhealth' THEN i.idnumber ELSE NULL END) AS philhealth,
+						MAX(CASE WHEN LOWER(TRIM(i.idtype)) IN ('pag-ibig', 'pagibig') THEN i.idnumber ELSE NULL END) AS pagibig,
+						MAX(CASE WHEN LOWER(TRIM(i.idtype)) = 'sss' THEN i.idnumber ELSE NULL END) AS sss,
+						MAX(CASE WHEN LOWER(TRIM(i.idtype)) = 'tin' THEN i.idnumber ELSE NULL END) AS tin
+					FROM employee_tbl e
+					INNER JOIN profile_tbl p ON p.profileid = e.profileid
+					LEFT JOIN id_type_person_tbl i ON i.profileid = e.profileid
+					WHERE e.xdel = 0
+					GROUP BY e.emp_idcode, e.designationforid, e.profileid,
+						p.first_name, p.middle_name, p.last_name, p.suffix
+					ORDER BY p.last_name ASC, p.first_name ASC, p.middle_name ASC";
+
+				$stmt = $this->cnn->prepare($sql);
+				$stmt->execute();
+				$employees = [];
+
+				foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $employee) {
+					$firstName = trim((string) ($employee['firstname'] ?? ''));
+					$middleName = trim((string) ($employee['middlename'] ?? ''));
+					$lastName = trim((string) ($employee['lastname'] ?? ''));
+					$suffix = trim((string) ($employee['suffix'] ?? ''));
+					$middleInitial = $middleName !== '' ? strtoupper(substr($middleName, 0, 1)) . '.' : '';
+					$givenName = trim($firstName . ' ' . $middleInitial);
+					$fullName = $lastName;
+
+					if ($suffix !== '') {
+						$fullName .= ', ' . $suffix;
+					}
+					if ($givenName !== '') {
+						$fullName .= ($fullName !== '' ? ', ' : '') . $givenName;
+					}
+
+					$employees[] = [
+						'employee_id' => $employee['employee_id'] ?? '',
+						'employee_full_name' => $fullName,
+						'designation' => $employee['designation'] ?? '',
+						'profile_id' => $employee['profile_id'] ?? '',
+						'philhealth' => $employee['philhealth'] ?? null,
+						'pagibig' => $employee['pagibig'] ?? null,
+						'sss' => $employee['sss'] ?? null,
+						'tin' => $employee['tin'] ?? null,
+					];
+				}
+
+				return $employees;
+			}
+
 			// Update Employee on its Account
 			public function updateEmployee_EAccount($emploid,$address,$icename,$icerelationship,$icecnumber) {
 				// code...

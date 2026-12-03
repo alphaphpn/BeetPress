@@ -78,16 +78,7 @@
 							<th>Date Approved</th>
 							<th>Date Issuance</th>
 							<th>Date Expiry</th>
-							<th>Operator</th>
-							<th>Transporter</th>
-							<th>Truck Registry No.</th>
-							<th>Ship Registry No.</th>
-							<th>Buyer</th>
-							<th>Commodity</th>
-							<th>Tonnage or Volume</th>
-							<th>Value</th>
-							<th>Source</th>
-							<th>Destination</th>
+							
 							<th>File</th>
 							<th>Action</th>
 						</tr>
@@ -110,16 +101,7 @@
 								<td><?php echo htmlspecialchars((string) ($permit['date_approved'] ?? '')); ?></td>
 								<td><?php echo htmlspecialchars((string) ($permit['date_issuance'] ?? '')); ?></td>
 								<td><?php echo htmlspecialchars((string) ($permit['date_expiry'] ?? '')); ?></td>
-								<td><?php echo htmlspecialchars((string) ($permit['operator_name'] ?? '')); ?></td>
-								<td><?php echo htmlspecialchars((string) ($permit['transporter_name'] ?? '')); ?></td>
-								<td><?php echo htmlspecialchars((string) ($permit['truck_registry_no'] ?? '')); ?></td>
-								<td><?php echo htmlspecialchars((string) ($permit['ship_registry_no'] ?? '')); ?></td>
-								<td><?php echo htmlspecialchars((string) ($permit['buyer_name'] ?? '')); ?></td>
-								<td><?php echo htmlspecialchars((string) ($permit['commodity'] ?? '')); ?></td>
-								<td><?php echo htmlspecialchars((string) ($permit['tonnage_volume'] ?? '')); ?></td>
-								<td><?php echo htmlspecialchars($valueDisplay); ?></td>
-								<td><?php echo htmlspecialchars((string) ($permit['source_location'] ?? '')); ?></td>
-								<td><?php echo htmlspecialchars((string) ($permit['destination_location'] ?? '')); ?></td>
+								
 								<td>
 									<?php if ($fileName !== ''): ?>
 										<a href="<?php echo htmlspecialchars($previewHref, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener">Preview</a>
