@@ -363,6 +363,8 @@
 					</div>
 					<form id="payrollSubForm">
 						<input type="hidden" name="payroll_code" value="<?php echo $payrollValue('payroll_code', ''); ?>">
+						<input type="hidden" name="payroll_period" value="<?php echo $payrollValue('payroll_period', ''); ?>">
+						<input type="hidden" name="philhealth_schedule_type" id="sub_philhealth_schedule_type">
 						<div class="row g-3 mb-3">
 							<?php foreach ([['employee_id','Employee ID'],['employee','Employee Name'],['position','Designation'],['profile_id','Profile ID'],['philhealth','PhilHealth'],['pagibig','Pag-Ibig'],['sss','SSS'],['tin','TIN']] as $field): ?><div class="col-md-3"><label class="form-label"><?php echo $field[1]; ?></label><input type="text" class="form-control" name="<?php echo $field[0]; ?>" id="sub_<?php echo $field[0]; ?>" readonly></div><?php endforeach; ?>
 						</div>
@@ -419,9 +421,10 @@
 			}, {total_monthly: 0, total_gross: 0, total_philhealth: 0, total_pagibig: 0, total_sss: 0, total_ec: 0});
 			printTotals.total_net = printTotals.total_gross - printTotals.total_philhealth - printTotals.total_pagibig - printTotals.total_sss - printTotals.total_ec;
 			const esc = value => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+			const upper = value => String(value ?? '').toUpperCase();
 			const money = value => Number(value || 0).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 			const net = row => Number(row.gross_total || 0) - Number(row.philhealth_amount || 0) - Number(row.pagibig_amount || 0) - Number(row.sss_amount || 0) - Number(row.ec_amount || 0);
-			const rows = employees.map((row, index) => '<tr><td>'+(index+1)+'</td><td>'+esc(row.employee)+'</td><td>'+esc(row.position)+'</td><td>'+money(row.rate_monthly)+'</td><td>'+esc(row.no_days)+'</td><td>'+esc(row.no_presents || '')+'</td><td>'+money(row.rate_per_day)+'</td><td>'+money(row.rate_per_minute)+'</td><td>'+esc(row.tardy_minute)+'</td><td>'+money(row.tardy_amount)+'</td><td>'+money(row.gross_total)+'</td><td>'+money(row.philhealth_amount)+'</td><td>'+money(row.pagibig_amount)+'</td><td>'+money(row.sss_amount)+'</td><td>'+money(row.ec_amount)+'</td><td>'+money(net(row))+'</td><td>'+esc(row.pagibig_no)+'</td><td>'+esc(row.sss_no)+'</td><td>'+esc(row.philhealth_no)+'</td></tr>').join('');
+			const rows = employees.map((row, index) => '<tr><td>'+(index+1)+'</td><td>'+esc(upper(row.employee))+'</td><td>'+esc(upper(row.position))+'</td><td>'+money(row.rate_monthly)+'</td><td>'+esc(row.no_days)+'</td><td>'+esc(row.no_presents || '')+'</td><td>'+money(row.rate_per_day)+'</td><td>'+money(row.rate_per_minute)+'</td><td>'+esc(row.tardy_minute)+'</td><td>'+money(row.tardy_amount)+'</td><td>'+money(row.gross_total)+'</td><td>'+money(row.philhealth_amount)+'</td><td>'+money(row.pagibig_amount)+'</td><td>'+money(row.sss_amount)+'</td><td>'+money(row.ec_amount)+'</td><td>'+money(net(row))+'</td><td>'+esc(row.pagibig_no)+'</td><td>'+esc(row.sss_no)+'</td><td>'+esc(row.philhealth_no)+'</td></tr>').join('');
 			const w = window.open('', '_blank'); if (!w) { alert('Please allow pop-ups to open Print Preview.'); return; }
 			const logoUrl = <?php echo json_encode(($domainhome ?? '') . '/assets/media/favicon.png'); ?>;
 			const subtotal = '<tr class="subtotal"><td colspan="3" style="text-align:right">Sub-Total:</td><td>'+money(printTotals.total_monthly)+'</td><td colspan="6"></td><td>'+money(printTotals.total_gross)+'</td><td>'+money(printTotals.total_philhealth)+'</td><td>'+money(printTotals.total_pagibig)+'</td><td>'+money(printTotals.total_sss)+'</td><td>'+money(printTotals.total_ec)+'</td><td>'+money(printTotals.total_net)+'</td><td colspan="3"></td></tr>';
@@ -494,6 +497,7 @@
 								monthly_salary: employee.salary_amount,
 					philhealth: employee.philhealth,
 								philhealth_amount: philhealthAmountForPayroll(employee),
+									philhealth_schedule_type: employee.philhealth_schedule_type,
 					pagibig: employee.pagibig,
 									pagibig_amount: employee.pagibig_amount,
 					sss: employee.sss,
