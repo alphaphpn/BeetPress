@@ -23,6 +23,16 @@ try {
     $ice_relationship = isset($_POST['ice_relationship']) ? trim($_POST['ice_relationship']) : '';
     $ice_number = isset($_POST['ice_number']) ? trim($_POST['ice_number']) : '';
 
+    $salary_amount = isset($_POST['salary_amount']) ? trim($_POST['salary_amount']) : '0';
+    if ($salary_amount === '') {
+        $salary_amount = '0';
+    }
+    if (!is_numeric($salary_amount) || (float) $salary_amount < 0) {
+        echo "Invalid salary amount";
+        return;
+    }
+    $salary_amount = (float) $salary_amount;
+
     if (!empty($employeeid)) {
         $query = "UPDATE employee_tbl SET 
                     emp_name_forid = :fullname,
@@ -30,6 +40,7 @@ try {
                     designationforid = :designation,
                     officename_forid = :officename,
                     address = :address,
+                    salary_amount = :salary_amount,
                     incaseofemergency_name = :ice_name,
                     incaseofemergency_relation = :ice_relationship,
                     incaseofemergency_contact = :ice_number
@@ -41,6 +52,7 @@ try {
         $stmt->bindParam(':designation', $designation);
         $stmt->bindParam(':officename', $officename);
         $stmt->bindParam(':address', $address);
+        $stmt->bindParam(':salary_amount', $salary_amount);
         $stmt->bindParam(':ice_name', $ice_name);
         $stmt->bindParam(':ice_relationship', $ice_relationship);
         $stmt->bindParam(':ice_number', $ice_number);

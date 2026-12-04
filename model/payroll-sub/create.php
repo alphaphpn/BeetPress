@@ -22,12 +22,20 @@ $number = static function ($key) use ($value) {
 $numericFields = ['monthly_salary' => 'rate_monthly', 'no_days' => 'no_days', 'no_presents' => 'no_presents', 'rate_per_day' => 'rate_per_day', 'rate_per_minute' => 'rate_per_minute', 'tardy_minute' => 'tardy_minute', 'tardy_amount' => 'tardy_amount', 'gross' => 'gross_total', 'philhealth_amount' => 'philhealth_amount', 'pagibig_amount' => 'pagibig_amount', 'sss_amount' => 'sss_amount', 'ec_amount' => 'ec_amount'];
 $data = ['payroll_code' => $value('payroll_code'), 'emlpyee_id' => $value('employee_id'), 'employee' => $value('employee'), 'position' => $value('position'), 'no_month' => 0, 'philhealth_no' => $value('philhealth'), 'pagibig_no' => $value('pagibig'), 'sss_no' => $value('sss'), 'ec_no' => $value('tin')];
 foreach ($numericFields as $input => $column) { $data[$column] = $number($input); if ($data[$column] === null) { echo json_encode(['status' => 'error', 'message' => 'Invalid numeric value.']); exit; } }
+if ($data['sss_amount'] > 0) $data['ec_amount'] = 10;
 
 try {
 	$model = new payrollSubCRUD();
 	if (!$model->insert_payrollSubCRUD($data)) throw new RuntimeException('Unable to save employee payroll record.');
-	$totals = $model->syncPayrollTotals($data['payroll_code']);
+	// Persist the salary entered in the payroll form only after the payroll row is saved.
+	// This supports employees with no salary yet and intentional payroll salary overrides.
 	$model->getConnection();
+	$salaryUpdate = $model->cnn->prepare('UPDATE employee_tbl SET salary_amount = :salary_amount WHERE emp_idcode = :employee_id AND xdel = 0');
+	$salaryUpdate->execute([
+		':salary_amount' => $data['rate_monthly'],
+		':employee_id' => $data['emlpyee_id'],
+	]);
+	$totals = $model->syncPayrollTotals($data['payroll_code']);
 	$recordStatement = $model->cnn->prepare('SELECT * FROM payroll_sub_tbl WHERE payroll_code=:payroll_code AND emlpyee_id=:emlpyee_id ORDER BY payroll_sub_id DESC LIMIT 1');
 	$recordStatement->execute([':payroll_code' => $data['payroll_code'], ':emlpyee_id' => $data['emlpyee_id']]);
 	$record = $recordStatement->fetch(PDO::FETCH_ASSOC) ?: null;

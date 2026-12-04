@@ -7,7 +7,7 @@
 		$personIDInfo1 = new clssPersonsIDies();
 		
 		if ( $personIDInfo1->Delete_clssPersonsIDies($detetedid) ) {
-			$personIDInfo1->Delete_clssPersonsIDies($detetedid);
+			echo 'Success';
 		} else {
 			echo '<tr><td colspan="3" class="text-center">No existing IDs found.</td></tr>';
 		}

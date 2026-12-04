@@ -309,9 +309,10 @@
 
             <div id="addIdPopup" class="add-id-popup border-success border-top-0 border-end-0 border-bottom-0 border-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="mb-0 fw-bold">Add ID</h6>
+                    <h6 class="mb-0 fw-bold" id="idPopupTitle">Add ID</h6>
                     <button type="button" class="btn-close" aria-label="Close" onclick="hideAddIdPopup();"></button>
                 </div>
+                <input type="hidden" id="editingIdAutoId" value="">
                 <div class="mb-3">
                     <label for="idTypeInput" class="form-label mb-1" style="font-size: 0.9rem;">ID Type</label>
                     <select class="form-select form-select-sm" id="idTypeInput">
@@ -333,7 +334,24 @@
                     <label for="idNumberInput" class="form-label mb-1" style="font-size: 0.9rem;">ID Number</label>
                     <input type="text" class="form-control form-control-sm" id="idNumberInput" placeholder="Enter ID number">
                 </div>
-                <button type="button" class="btn btn-success btn-sm w-100" onclick="addId()">Add to Table</button>
+                <div class="mb-3">
+                    <label for="idAmountInput" class="form-label mb-1" style="font-size: 0.9rem;">Amount</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text">&#8369;</span>
+                        <input type="number" class="form-control form-control-sm" id="idAmountInput" min="0" step="0.01" placeholder="0.00">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="idScheduleTypeInput" class="form-label mb-1" style="font-size: 0.9rem;">Schedule Type</label>
+                    <select class="form-select form-select-sm" id="idScheduleTypeInput">
+                        <option value="" selected>Select Schedule Type</option>
+                        <option value="Monthly">Monthly</option>
+                        <option value="Quarterly">Quarterly</option>
+                        <option value="Bi-Monthly">Bi-Monthly</option>
+                        <option value="Weekly">Weekly</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-success btn-sm w-100" id="idPopupSubmitBtn" onclick="addId()">Add to Table</button>
             </div>
 
             <div id="changePinPopup" class="change-pin-popup border-warning border-top-0 border-end-0 border-bottom-0 border-4">
@@ -394,7 +412,9 @@
                                         <tr>
                                             <th>ID Type</th>
                                             <th>ID Number</th>
-                                            <th style="width: 50px;" class="text-center">Action</th>
+                                            <th class="text-end">Amount</th>
+                                            <th>Schedule Type</th>
+                                            <th style="width: 70px;" class="text-center">Action</th>
                                         </tr>
                                     </thead>
                                     <tbody id="idTableBody"></tbody>
@@ -415,17 +435,24 @@
                     </div>
 
                     <div class="row g-2 mb-3">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label for="nicknameInput" class="form-label">Nickname</label>
                             <input type="text" class="form-control" id="nicknameInput" placeholder="Nickname" value="">
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label for="designationInput" class="form-label">Designation</label>
                             <input type="text" class="form-control" id="designationInput" placeholder="Designation" value="">
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label for="officeInput" class="form-label">Office</label>
                             <input type="text" class="form-control" id="officeInput" placeholder="Office" value="">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="salaryAmountInput" class="form-label">Salary Amount</label>
+                            <div class="input-group">
+                                <span class="input-group-text">&#8369;</span>
+                                <input type="number" class="form-control" id="salaryAmountInput" min="0" step="0.01" placeholder="0.00" value="">
+                            </div>
                         </div>
                     </div>
                     <div class="mb-4">
@@ -1899,71 +1926,126 @@
 
     function showAddIdPopup() {
         hideChangePinPopup(); 
+        resetIdPopupForm();
+        document.getElementById('idPopupTitle').textContent = 'Add ID';
+        document.getElementById('idPopupSubmitBtn').textContent = 'Add to Table';
         document.getElementById('addIdPopup').style.display = 'block';
         document.getElementById('idTypeInput').focus();
     }
 
-    function hideAddIdPopup() {
-        document.getElementById('addIdPopup').style.display = 'none';
+    function resetIdPopupForm() {
+        document.getElementById('editingIdAutoId').value = '';
         document.getElementById('idTypeInput').value = '';
         document.getElementById('idNumberInput').value = '';
+        document.getElementById('idAmountInput').value = '';
+        document.getElementById('idScheduleTypeInput').value = '';
+    }
+
+    function hideAddIdPopup() {
+        document.getElementById('addIdPopup').style.display = 'none';
+        resetIdPopupForm();
+    }
+
+    function editIdRow(buttonElement) {
+        hideChangePinPopup();
+        const data = buttonElement.dataset;
+        document.getElementById('editingIdAutoId').value = data.autoidtype || '';
+        document.getElementById('idPopupTitle').textContent = 'Edit ID';
+        document.getElementById('idPopupSubmitBtn').textContent = 'Save Changes';
+        document.getElementById('idTypeInput').value = data.idtype || '';
+        document.getElementById('idNumberInput').value = data.idnumber || '';
+        document.getElementById('idAmountInput').value = data.amount || '';
+        document.getElementById('idScheduleTypeInput').value = data.scheduleType || '';
+        document.getElementById('addIdPopup').style.display = 'block';
+        document.getElementById('idNumberInput').focus();
     }
 
     function addId() {
         const empId = document.getElementById('currentEmpId').value;
         const profId = document.getElementById('currentProfId').value;
+        const editingId = document.getElementById('editingIdAutoId').value;
         const idType = document.getElementById('idTypeInput').value;
-        const idNumber = document.getElementById('idNumberInput').value;
+        const idNumber = document.getElementById('idNumberInput').value.trim();
+        const amountRaw = document.getElementById('idAmountInput').value.trim();
+        const scheduleType = document.getElementById('idScheduleTypeInput').value;
 
-        if (idType && idNumber) {
-            const tbody = document.getElementById('idTableBody');
-            
-            const existingRows = tbody.getElementsByTagName('tr');
+        if (!idType) {
+            alert('Please select an ID type.');
+            return;
+        }
+        if (!idNumber) {
+            alert('Please enter an ID number.');
+            return;
+        }
+        if (amountRaw !== '' && (!isFinite(amountRaw) || Number(amountRaw) < 0)) {
+            alert('Please enter a valid amount (0 or greater).');
+            return;
+        }
+        const amount = amountRaw === '' ? '0' : amountRaw;
+
+        const tbody = document.getElementById('idTableBody');
+        const existingRows = tbody.getElementsByTagName('tr');
+        let typeUnchanged = false;
+        if (editingId) {
             for (let i = 0; i < existingRows.length; i++) {
-                if (existingRows[i].cells && existingRows[i].cells[0].textContent === idType) {
-                    alert(`The ID type "${idType}" has already been added.`);
-                    return;
+                if (existingRows[i].dataset.autoidtype === editingId) {
+                    typeUnchanged = existingRows[i].dataset.idtype === idType;
+                    break;
                 }
             }
+        }
+        for (let i = 0; i < existingRows.length; i++) {
+            const existingRow = existingRows[i];
+            if (editingId && existingRow.dataset.autoidtype === editingId) {
+                continue;
+            }
+            if (!typeUnchanged && existingRow.cells && existingRow.cells[0] && existingRow.cells[0].textContent.trim() === idType) {
+                alert(`The ID type "${idType}" has already been added.`);
+                return;
+            }
+        }
 
-            const row = tbody.insertRow();
-            const cell1 = row.insertCell(0);
-            const cell2 = row.insertCell(1);
-            const cell3 = row.insertCell(2);
-            
-            cell1.textContent = idType;
-            cell2.textContent = idNumber;
-            
-            cell3.className = 'text-center align-middle';
-            cell3.innerHTML = '<button type="button" class="btn btn-sm text-danger p-0 border-0" style="font-size: 1.2rem; line-height: 1;" onclick="deleteRow(this, null)">&times;</button>';
+        const formData = new FormData();
+        formData.append('idtypex', idType);
+        formData.append('idnumberx', idNumber);
+        formData.append('amountx', amount);
+        formData.append('schedule_typex', scheduleType);
 
-            document.getElementById('idTypeInput').value = '';
-            document.getElementById('idNumberInput').value = '';
-            document.getElementById('idTypeInput').focus();
-
-            const formData = new FormData();
+        let endpoint = 'model/id_type_person_tbl/add-employee-ids.php';
+        if (editingId) {
+            endpoint = 'model/id_type_person_tbl/update-employee-ids.php';
+            formData.append('autoidtype', editingId);
+        } else {
             formData.append('profileidx', profId);
             formData.append('employeeidx', empId);
-            formData.append('idtypex', idType);
-            formData.append('idnumberx', idNumber);
-
-            fetch('model/id_type_person_tbl/add-employee-ids.php', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.text())
-            .then(data => {
-                console.log("Successfully saved ID to DB:", data);
-                fn_getdataides(profId, empId);
-            })
-            .catch(error => {
-                console.error("Error saving to DB:", error);
-                alert("Failed to save the ID. Check your console for details.");
-            });
-            
-        } else {
-            alert('Please select an ID type and enter an ID number.');
         }
+
+        const submitBtn = document.getElementById('idPopupSubmitBtn');
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving...';
+
+        fetch(endpoint, {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.text())
+        .then(data => {
+            if (data.trim() === 'Success') {
+                hideAddIdPopup();
+                fn_getdataides(profId, empId);
+            } else {
+                alert(data.trim() || 'Failed to save the ID.');
+            }
+        })
+        .catch(error => {
+            console.error("Error saving to DB:", error);
+            alert("Failed to save the ID. Check your console for details.");
+        })
+        .finally(() => {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+        });
     }
 
     function deleteRow(buttonElement, detetedid) {
@@ -1986,11 +2068,12 @@
 
     function fn_getdataides(profileid, employeeid) {
         const tbody = document.getElementById('idTableBody');
-        tbody.innerHTML = '<tr><td colspan="3" class="text-center">Loading ID details...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center">Loading ID details...</td></tr>';
 
         const formData = new FormData();
         formData.append('profileid', profileid);
         formData.append('employeeid', employeeid);
+        formData.append('withdetails', '1');
 
         fetch('model/id_type_person_tbl/get-employee-ids.php', {
             method: 'POST',
@@ -2002,7 +2085,7 @@
         })
         .catch(error => {
             console.error('Error:', error);
-            tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger">Error loading ID details.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">Error loading ID details.</td></tr>';
         });
     }
 
@@ -2011,6 +2094,7 @@
         document.getElementById('nicknameInput').value = '';
         document.getElementById('designationInput').value = '';
         document.getElementById('officeInput').value = '';
+        document.getElementById('salaryAmountInput').value = '';
         document.getElementById('birthplaceInput').value = '';
         document.getElementById('iceName').value = '';
         document.getElementById('iceRelationship').value = '';
@@ -2031,6 +2115,7 @@
                 document.getElementById('nicknameInput').value = data.nickname || '';
                 document.getElementById('designationInput').value = data.designationforid || data.designation || ''; 
                 document.getElementById('officeInput').value = data.officename_forid || '';
+                document.getElementById('salaryAmountInput').value = (data.salary_amount !== null && data.salary_amount !== undefined) ? data.salary_amount : '';
                 document.getElementById('birthplaceInput').value = data.address || '';
                 document.getElementById('iceName').value = data.ice_name || '';
                 document.getElementById('iceRelationship').value = data.ice_relationship || '';
@@ -2054,10 +2139,16 @@
         const nickname = document.getElementById('nicknameInput').value;
         const designation = document.getElementById('designationInput').value;
         const officename = document.getElementById('officeInput').value;
+        const salaryAmountRaw = document.getElementById('salaryAmountInput').value.trim();
         const address = document.getElementById('birthplaceInput').value;
         const iceName = document.getElementById('iceName').value;
         const iceRelationship = document.getElementById('iceRelationship').value;
         const iceNumber = document.getElementById('iceNumber').value;
+
+        if (salaryAmountRaw !== '' && (!isFinite(salaryAmountRaw) || Number(salaryAmountRaw) < 0)) {
+            alert('Please enter a valid salary amount (0 or greater).');
+            return;
+        }
 
         const formData = new FormData();
         formData.append('employeeid', empId);
@@ -2066,6 +2157,7 @@
         formData.append('nickname', nickname);
         formData.append('designation', designation);
         formData.append('officename', officename);
+        formData.append('salary_amount', salaryAmountRaw === '' ? '0' : salaryAmountRaw);
         formData.append('address', address);
         formData.append('ice_name', iceName);
         formData.append('ice_relationship', iceRelationship);
@@ -2078,6 +2170,10 @@
         .then(response => response.text())
         .then(data => {
             console.log("Save Response:", data);
+            if (data.trim() !== 'Success') {
+                alert(data.trim() || 'Failed to save the details.');
+                return;
+            }
             alert('Details saved successfully!');
             
             const modalElement = document.getElementById('myModalInfo');

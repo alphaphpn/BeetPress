@@ -10,10 +10,10 @@
 
 		class clssPersonsIDies extends myDatabase {
 			// Memory single variable base on Database Table Fieldnames
-			Public $autoidtypekk,$profileidkk,$empidcodekk,$idtypekk,$idnumberkk;
+			Public $autoidtypekk,$profileidkk,$empidcodekk,$idtypekk,$idnumberkk,$amountkk,$scheduletypekk;
 
 			// Memory list variable base on Database Table Fieldnames
-			Public $list_autoidtypekk,$list_profileidkk,$list_empidcodekk,$list_idtypekk,$list_idnumberkk;
+			Public $list_autoidtypekk,$list_profileidkk,$list_empidcodekk,$list_idtypekk,$list_idnumberkk,$list_amountkk,$list_scheduletypekk;
 
 			// Constructer Memory list variable base on Database Table Fieldnames
 			public function __construct() {
@@ -22,6 +22,8 @@
 				$this->list_empidcodekk = array();
 				$this->list_idtypekk = array();
 				$this->list_idnumberkk = array();
+				$this->list_amountkk = array();
+				$this->list_scheduletypekk = array();
 			}
 
 			// Clearing of data values Memory list variable base on Database Table Fieldnames
@@ -31,6 +33,8 @@
 				$this->list_empidcodekk = array();
 				$this->list_idtypekk = array();
 				$this->list_idnumberkk = array();
+				$this->list_amountkk = array();
+				$this->list_scheduletypekk = array();
 			}
 
 			// Array of data values Memory single variable base on Database Table Fieldnames
@@ -75,6 +79,8 @@
 						$this->list_empidcodekk[] = $rwRcrd['emp_idcode'];
 						$this->list_idtypekk[] = $rwRcrd['idtype'];
 						$this->list_idnumberkk[] = $rwRcrd['idnumber'];
+						$this->list_amountkk[] = $rwRcrd['amount'];
+						$this->list_scheduletypekk[] = $rwRcrd['schedule_type'];
 					}
 					return true;
 				} else {
@@ -108,7 +114,7 @@
 			}
 
 			// Create or insert new data on the Database Table
-			public function insert_clssPersonsIDies($profileidx,$employeeidx,$idtypex,$idnumberx) {
+			public function insert_clssPersonsIDies($profileidx,$employeeidx,$idtypex,$idnumberx,$amountx=0,$scheduletypex='',$createdby='') {
 				$this->clearlist_clssPersonsIDies();
 				$this->getConnection();
 
@@ -116,6 +122,9 @@
 				$employeeidx = trim($employeeidx);
 				$idtypex = trim($idtypex);
 				$idnumberx = trim($idnumberx);
+				$amountx = is_numeric($amountx) ? (float) $amountx : 0;
+				$scheduletypex = trim($scheduletypex);
+				$createdby = trim($createdby);
 
 				$selectQuery_dup = "SELECT * FROM id_type_person_tbl WHERE profileid=:profileidx AND emp_idcode=:employeeidx AND idtype=:idtypex";
 				$stmt_dup = $this->cnn->prepare($selectQuery_dup);
@@ -135,17 +144,79 @@
 						profileid=:profileidx, 
 						emp_idcode=:employeeidx, 
 						idtype=:idtypex, 
-						idnumber=:idnumberx";
+						idnumber=:idnumberx,
+						amount=:amountx,
+						schedule_type=:scheduletypex,
+						createdby=:createdby";
 					$stmt = $this->cnn->prepare($insertQuery);
 					$stmt->bindParam(':profileidx', $profileidx);
 					$stmt->bindParam(':employeeidx', $employeeidx);
 					$stmt->bindParam(':idtypex', $idtypex);
 					$stmt->bindParam(':idnumberx', $idnumberx);
+					$stmt->bindParam(':amountx', $amountx);
+					$stmt->bindParam(':scheduletypex', $scheduletypex);
+					$stmt->bindParam(':createdby', $createdby);
 					$stmt->execute();
 
 					// Changed to return true so add-employee-ids.php knows it succeeded
 					return true;
 				}
+			}
+
+			// Update an existing identification card
+			public function Update_clssPersonsIDies($autoidtype,$idtypex,$idnumberx,$amountx=0,$scheduletypex='',$modifiedby='') {
+				$this->clearlist_clssPersonsIDies();
+				$this->getConnection();
+
+				$autoidtype = trim($autoidtype);
+				$idtypex = trim($idtypex);
+				$idnumberx = trim($idnumberx);
+				$amountx = is_numeric($amountx) ? (float) $amountx : 0;
+				$scheduletypex = trim($scheduletypex);
+				$modifiedby = trim($modifiedby);
+
+				$selectQuery = "SELECT * FROM id_type_person_tbl WHERE autoidtype=:autoidtype";
+				$stmt = $this->cnn->prepare($selectQuery);
+				$stmt->bindParam(':autoidtype', $autoidtype);
+				$stmt->execute();
+
+				$existing = $stmt->fetch();
+				if (!$existing) {
+					return false;
+				}
+
+				// Only block a duplicate type when the type itself is being changed.
+				// This keeps existing duplicate rows editable without creating new duplicates.
+				if ($idtypex !== trim($existing['idtype'])) {
+					$selectQuery_dup = "SELECT * FROM id_type_person_tbl WHERE profileid=:profileidx AND emp_idcode=:employeeidx AND idtype=:idtypex AND autoidtype<>:autoidtype";
+					$stmt_dup = $this->cnn->prepare($selectQuery_dup);
+					$stmt_dup->bindParam(':profileidx', $existing['profileid']);
+					$stmt_dup->bindParam(':employeeidx', $existing['emp_idcode']);
+					$stmt_dup->bindParam(':idtypex', $idtypex);
+					$stmt_dup->bindParam(':autoidtype', $autoidtype);
+					$stmt_dup->execute();
+
+					if ($stmt_dup->rowCount() > 0) {
+						return false;
+					}
+				}
+
+				$updateQuery = "UPDATE id_type_person_tbl SET
+						idtype=:idtypex,
+						idnumber=:idnumberx,
+						amount=:amountx,
+						schedule_type=:scheduletypex,
+						modifiedby=:modifiedby
+					WHERE autoidtype=:autoidtype";
+				$stmtUpdate = $this->cnn->prepare($updateQuery);
+				$stmtUpdate->bindParam(':idtypex', $idtypex);
+				$stmtUpdate->bindParam(':idnumberx', $idnumberx);
+				$stmtUpdate->bindParam(':amountx', $amountx);
+				$stmtUpdate->bindParam(':scheduletypex', $scheduletypex);
+				$stmtUpdate->bindParam(':modifiedby', $modifiedby);
+				$stmtUpdate->bindParam(':autoidtype', $autoidtype);
+
+				return $stmtUpdate->execute();
 			}
 		}
 

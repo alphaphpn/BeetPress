@@ -352,11 +352,11 @@
 					<div id="payrollSubAlert"></div>
 					<div class="table-responsive mb-4">
 						<table id="payrollEmployeePickerTable" class="table table-striped table-hover table-sm align-middle w-100">
-							<thead><tr><th>Employee ID</th><th>Employee Name</th><th>Designation</th><th>Profile ID</th><th>PhilHealth</th><th>Pag-Ibig</th><th>SSS</th><th>TIN</th><th>Action</th></tr></thead>
+							<thead><tr><th>Employee ID</th><th>Employee Name</th><th>Designation</th><th>Profile ID</th><th>Salary Amount</th><th>PhilHealth</th><th>Pag-Ibig</th><th>SSS</th><th>TIN</th><th>Action</th></tr></thead>
 							<tbody>
 							<?php foreach ($payrollEmployees as $employee): ?>
 								<?php $employeeJson = htmlspecialchars(json_encode($employee, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8'); ?>
-								<tr><td><?php echo htmlspecialchars((string) ($employee['employee_id'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['employee_full_name'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['designation'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['profile_id'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['philhealth'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['pagibig'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['sss'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['tin'] ?? '')); ?></td><td><button type="button" class="btn btn-sm btn-primary select-payroll-employee" data-employee="<?php echo $employeeJson; ?>">Select</button></td></tr>
+								<tr><td><?php echo htmlspecialchars((string) ($employee['employee_id'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['employee_full_name'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['designation'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['profile_id'] ?? '')); ?></td><td><?php echo number_format((float) ($employee['salary_amount'] ?? 0), 2); ?></td><td><?php echo htmlspecialchars((string) ($employee['philhealth'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['pagibig'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['sss'] ?? '')); ?></td><td><?php echo htmlspecialchars((string) ($employee['tin'] ?? '')); ?></td><td><button type="button" class="btn btn-sm btn-primary select-payroll-employee" data-employee="<?php echo $employeeJson; ?>">Select</button></td></tr>
 							<?php endforeach; ?>
 							</tbody>
 						</table>
@@ -390,6 +390,12 @@
 
 	<script>
 		const payrollPrintData = <?php echo json_encode(['main' => $payrollRecord ?: [], 'employees' => $payrollSubRecords], JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
+		const payrollPeriodText = <?php echo json_encode((string) ($payrollRecord['payroll_period'] ?? ''), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT); ?>;
+		function philhealthAmountForPayroll(employee) {
+			const schedule = String(employee.philhealth_schedule_type || '').trim().toLowerCase();
+			if (schedule === 'quarterly' && !/(january|april|july|october)/i.test(payrollPeriodText)) return 0;
+			return Number(employee.philhealth_amount || 0);
+		}
 		function printPayrollPreview(event) {
 			event.preventDefault();
 			const main = payrollPrintData.main || {};
@@ -485,15 +491,20 @@
 					employee: employee.employee_full_name,
 					position: employee.designation,
 					profile_id: employee.profile_id,
+								monthly_salary: employee.salary_amount,
 					philhealth: employee.philhealth,
+								philhealth_amount: philhealthAmountForPayroll(employee),
 					pagibig: employee.pagibig,
+									pagibig_amount: employee.pagibig_amount,
 					sss: employee.sss,
+									sss_amount: employee.sss_amount,
 					tin: employee.tin
 				};
 				Object.keys(selectedValues).forEach(function (key) {
 					const input = document.getElementById('sub_' + key);
 					if (input) input.value = selectedValues[key] ?? '';
 				});
+				$('#sub_sss_amount').trigger('input');
 				$('#payrollSubAlert').html('<div class="alert alert-info py-2">Employee selected. Complete the payroll details below.</div>');
 			});
 			$('.calc-input').on('input', function () {
@@ -503,6 +514,10 @@
 				const deductions = ['philhealth_amount','pagibig_amount','sss_amount','ec_amount'].reduce((sum, key) => sum + (parseFloat($('#sub_' + key).val()) || 0), 0);
 				$('#sub_net_amount').val((salary - deductions).toFixed(2));
 			});
+							$('#sub_sss_amount').on('input', function () {
+								if ((parseFloat(this.value) || 0) > 0 && !(parseFloat($('#sub_ec_amount').val()) > 0)) $('#sub_ec_amount').val('10.00');
+								$('.calc-input').first().trigger('input');
+							});
 			$('#payrollSubForm').on('submit', async function (event) {
 				event.preventDefault();
 				if (!this.checkValidity() || !$('#sub_employee_id').val()) { this.reportValidity(); if (!$('#sub_employee_id').val()) $('#payrollSubAlert').html('<div class="alert alert-danger">Select an employee first.</div>'); return; }

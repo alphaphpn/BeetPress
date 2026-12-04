@@ -19,6 +19,7 @@ try {
                          designationforid,
                          officename_forid,
                          address, 
+                         salary_amount,
                          incaseofemergency_name as ice_name, 
                          incaseofemergency_relation as ice_relationship, 
                          incaseofemergency_contact as ice_number

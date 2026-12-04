@@ -1247,6 +1247,7 @@
 
 				$sql = "SELECT
 						e.emp_idcode AS employee_id,
+						e.salary_amount AS salary_amount,
 						e.designationforid AS designation,
 						e.profileid AS profile_id,
 						p.first_name AS firstname,
@@ -1254,14 +1255,18 @@
 						p.last_name AS lastname,
 						p.suffix,
 						MAX(CASE WHEN LOWER(TRIM(i.idtype)) = 'philhealth' THEN i.idnumber ELSE NULL END) AS philhealth,
+						MAX(CASE WHEN LOWER(TRIM(i.idtype)) = 'philhealth' THEN i.amount ELSE NULL END) AS philhealth_amount,
+						MAX(CASE WHEN LOWER(TRIM(i.idtype)) = 'philhealth' THEN i.schedule_type ELSE NULL END) AS philhealth_schedule_type,
 						MAX(CASE WHEN LOWER(TRIM(i.idtype)) IN ('pag-ibig', 'pagibig') THEN i.idnumber ELSE NULL END) AS pagibig,
+						MAX(CASE WHEN LOWER(TRIM(i.idtype)) IN ('pag-ibig', 'pagibig') THEN i.amount ELSE NULL END) AS pagibig_amount,
 						MAX(CASE WHEN LOWER(TRIM(i.idtype)) = 'sss' THEN i.idnumber ELSE NULL END) AS sss,
+						MAX(CASE WHEN LOWER(TRIM(i.idtype)) = 'sss' THEN i.amount ELSE NULL END) AS sss_amount,
 						MAX(CASE WHEN LOWER(TRIM(i.idtype)) = 'tin' THEN i.idnumber ELSE NULL END) AS tin
 					FROM employee_tbl e
 					INNER JOIN profile_tbl p ON p.profileid = e.profileid
 					LEFT JOIN id_type_person_tbl i ON i.profileid = e.profileid
 					WHERE e.xdel = 0
-					GROUP BY e.emp_idcode, e.designationforid, e.profileid,
+					GROUP BY e.emp_idcode, e.salary_amount, e.designationforid, e.profileid,
 						p.first_name, p.middle_name, p.last_name, p.suffix
 					ORDER BY p.last_name ASC, p.first_name ASC, p.middle_name ASC";
 
@@ -1287,12 +1292,17 @@
 
 					$employees[] = [
 						'employee_id' => $employee['employee_id'] ?? '',
+						'salary_amount' => $employee['salary_amount'] ?? 0,
 						'employee_full_name' => $fullName,
 						'designation' => $employee['designation'] ?? '',
 						'profile_id' => $employee['profile_id'] ?? '',
 						'philhealth' => $employee['philhealth'] ?? null,
+						'philhealth_amount' => $employee['philhealth_amount'] ?? 0,
+						'philhealth_schedule_type' => $employee['philhealth_schedule_type'] ?? '',
 						'pagibig' => $employee['pagibig'] ?? null,
+						'pagibig_amount' => $employee['pagibig_amount'] ?? 0,
 						'sss' => $employee['sss'] ?? null,
+						'sss_amount' => $employee['sss_amount'] ?? 0,
 						'tin' => $employee['tin'] ?? null,
 					];
 				}
