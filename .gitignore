@@ -1,4 +1,5 @@
 *.bak
+*.bat
 env.php
 cnn.php
 onoofline.php
