@@ -2,12 +2,12 @@
 							if ( $disp_ulevel == 1 || $disp_ulevel == 2 || $disp_ulevel == 16 || $disp_ulevel == 17 ) {
 						?>
 							<div class="nav-item">
-								<a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseSocialWelfare" aria-expanded="false" aria-controls="collapseSocialWelfare">
+								<a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseDocuTracker" aria-expanded="false" aria-controls="collapseDocuTracker">
 									<div class="sb-nav-link-icon"><i class="far fa-folder-open"></i></div>
 									Document Tracker
 									<div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
 								</a>
-								<div class="collapse" id="collapseSocialWelfare">
+								<div class="collapse" id="collapseDocuTracker">
 									<nav class="sb-sidenav-menu-nested nav">
 										<a class="nav-link" href="<?php echo trim($domainhome); ?>/document-tracker-new">
 											<div class="sb-nav-link-icon"><i class="fas fa-folder-plus"></i></div>
