@@ -36,7 +36,7 @@
 		'employee-id-reg' => 'routes/empl-id-reg.php', 
 		'employee-signature' => 'routes/employee-signature.php', 
 		'gad' => 'routes/gad.php', 
-		'gad-module' => 'routes/gad-module.php',
+		'gad-health-data' => 'routes/gad-health-data.php',
 		'downloads' => 'routes/downloads.php', 
 		'in-out' => 'routes/in-out.php', 
 

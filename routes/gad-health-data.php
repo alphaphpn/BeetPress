@@ -30,11 +30,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $gadHealthData->save((int)($_POST['id'] ?? 0), $year, $category, $diagnosis, $male, $female, $user);
         }
     }
-    header("location:" . $domainhome . "/gad-module");
+    header("location:" . $domainhome . "/gad-health-data");
     exit;
 }
 
-$the_htitle = "DashPanel: GAD Module";
+$the_htitle = "DashPanel: GAD Module - Health Data";
 $the_refresh = null;
 $the_expires = null;
 $page_title = "GAD Module";
@@ -42,6 +42,6 @@ $breadcrumb = "Gender and Development Health Data";
 include_once "app/theme/{$theme}/dpanel/header.php";
 include_once "app/theme/{$theme}/dpanel/navbar.php";
 include_once "app/theme/{$theme}/dpanel/sidebar.php";
-include_once "app/views/gad-module/index.php";
+include_once "app/views/gad-health-data/index.php";
 include_once "app/theme/{$theme}/dpanel/footer.php";
 ?>

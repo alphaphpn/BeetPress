@@ -71,6 +71,44 @@
 								Payroll
 							</a>
 
+							<div class="nav-item">
+								<a class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseGADModule" aria-expanded="false" aria-controls="collapseGADModule">
+									<div class="sb-nav-link-icon"><i class="fas fa-hands-helping"></i></div>
+									GAD Module
+									<div class="sb-sidenav-collapse-arrow"><i class="fas fa-angle-down"></i></div>
+								</a>
+								<div class="collapse" id="collapseGADModule">
+									<nav class="sb-sidenav-menu-nested nav">
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/gad-health-data"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Health Data</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Health Services</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Health Issues</a>
+
+										<div><hr></div>
+
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Stunting and Linear Growth</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Employee</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Distribution of Positions</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Nutrition</a>
+
+										<div><hr></div>
+
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Assistance Agri - RICE</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Assistance Agri - Equipment</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Assistance Programs - AICS</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Assistance Programs - AKAP</a>
+
+										<div><hr></div>
+
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Budget</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Treasury</a>
+
+										<div><hr></div>
+										
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Active Private Sector Organization of DILG</a>
+									</nav>
+								</div>
+							</div>
+
 							<!-- a class="nav-link" href="employee-id-reg">
 								<div class="sb-nav-link-icon"><i class="far fa-address-card"></i></div>
 								Employee ID Registration

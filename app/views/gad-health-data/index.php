@@ -2,24 +2,23 @@
 
 <div class="container-fluid py-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div><h4 class="mb-1">GAD Health Data</h4><p class="text-muted mb-0">Maintain the records displayed on the public GAD chart.</p></div>
+        <div><h4 class="mb-1 text-light text-outline">GAD Health Data</h4><p class="text-muted mb-0">Maintain the records displayed on the public GAD chart.</p></div>
         <button class="btn btn-primary" type="button" onclick="openGadForm()"><i class="fas fa-plus me-1"></i>Add Record</button>
     </div>
 
-    <div class="card shadow-sm"><div class="card-body p-0"><div class="table-responsive">
-        <table class="table table-hover mb-0 align-middle">
+    <div class="card shadow-sm"><div class="card-body p-2"><div class="table-responsive">
+        <table id="gadRecordsTable" class="table table-hover mb-0 align-middle">
             <thead class="table-light"><tr><th>CY</th><th>Data Set</th><th>Diagnosis / Case</th><th class="text-end">Male</th><th class="text-end">Female</th><th class="text-end">Action</th></tr></thead>
             <tbody>
-                <?php if (!$gadRecords) { ?><tr><td colspan="6" class="text-center text-muted py-4">No GAD records found.</td></tr><?php } ?>
                 <?php foreach ($gadRecords as $record) { ?>
                     <tr>
                         <td><?php echo (int)$record['calendar_year']; ?></td>
                         <td><?php echo htmlspecialchars(ucfirst($record['data_category'])); ?></td>
                         <td><?php echo htmlspecialchars($record['diagnosis']); ?></td>
-                        <td class="text-end"><?php echo number_format($record['male_count']); ?></td>
-                        <td class="text-end"><?php echo number_format($record['female_count']); ?></td>
+                        <td class="text-end" data-order="<?php echo (int)$record['male_count']; ?>"><?php echo number_format($record['male_count']); ?></td>
+                        <td class="text-end" data-order="<?php echo (int)$record['female_count']; ?>"><?php echo number_format($record['female_count']); ?></td>
                         <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-warning" type="button" onclick='openGadForm(<?php echo json_encode($record, JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'><i class="fas fa-edit"></i> Edit</button>
+                            <button class="btn btn-sm btn-warning" type="button" onclick='openGadForm(<?php echo json_encode($record, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>)'><i class="fas fa-edit"></i> Edit</button>
                             <form method="post" class="d-inline" onsubmit="return confirm('Remove this record from the GAD chart?');"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?php echo (int)$record['gad_health_data_autoid']; ?>"><button class="btn btn-sm btn-outline-danger" type="submit"><i class="fas fa-trash"></i> Delete</button></form>
                         </td>
                     </tr>
@@ -44,6 +43,17 @@
 </div></div></div>
 
 <script>
+    $(document).ready(function () {
+        $('#gadRecordsTable').DataTable({
+            pageLength: 10,
+            lengthMenu: [[5, 10, 25, 50, 100, -1], [5, 10, 25, 50, 100, 'All']],
+            order: [[0, 'desc'], [1, 'asc'], [2, 'asc']],
+            autoWidth: false,
+            columnDefs: [{ targets: 5, orderable: false, searchable: false }],
+            language: { emptyTable: 'No GAD records found.' }
+        });
+    });
+
     function openGadForm(record) {
         record = record || {};
         document.getElementById('gadFormTitle').textContent = record.gad_health_data_autoid ? 'Edit GAD Record' : 'Add GAD Record';

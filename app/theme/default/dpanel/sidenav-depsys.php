@@ -106,7 +106,7 @@
 								</a>
 								<div class="collapse" id="collapseSocialWelfare">
 									<nav class="sb-sidenav-menu-nested nav">
-										<a class="nav-link" href="<?php echo trim($domainhome); ?>/gad-module"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>GAD Module</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Sample</a>
 									</nav>
 								</div>
 							</div>
@@ -182,7 +182,7 @@
 								</a>
 								<div class="collapse" id="collapseSocialWelfare">
 									<nav class="sb-sidenav-menu-nested nav">
-										<a class="nav-link" href="<?php echo trim($domainhome); ?>/gad-module"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>GAD Module</a>
+										<a class="nav-link" href="<?php echo trim($domainhome); ?>/#"><div class="sb-nav-link-icon"><i class="fas fa-chart-bar"></i></div>Sample</a>
 									</nav>
 								</div>
 							</div>
