@@ -6,6 +6,7 @@
 			<li><a class="dropdown-item" href="<?php if ( $the_homepage == 1) { } else { echo trim($domainhome).'/'; } ?>in-out"><i class='fas fa-user-clock'></i> Work Attendance</a></li>
 			<li><hr class="dropdown-divider"></li>
 			<li><a class="dropdown-item" href="<?php if ( $the_homepage == 1) { } else { echo trim($domainhome).'/'; } ?>employee"><i class='fas fa-shield-alt'></i> Verify Employee</a></li>
+			<li><a class="dropdown-item" href="<?php if ( $the_homepage == 1) { } else { echo trim($domainhome).'/'; } ?>property"><i class='fas fa-box'></i> Verify Property Item</a></li>
 		</ul>
 	</li>
 
